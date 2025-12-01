@@ -1,0 +1,32 @@
+{
+    "name": "@miaoma-aiflow/ai-engine",
+    "private": true,
+    "license": "MIAOMAEDU",
+    "version": "1.0.0",
+    "keywords": [
+        "miaoma",
+        "aiflow",
+        "typescript"
+    ],
+    "description": "妙码 AI 应用引擎",
+    "type": "module",
+    "source": "src/index.ts",
+    "main": "build/cjs/index.js",
+    "module": "build/esm/index.js",
+    "exports": {
+        ".": {
+            "import": "./build/esm/index.js"
+        },
+        "./style.css": {
+            "import": "./build/esm/index.css"
+        }
+    },
+    "scripts": {
+        "build:watch": "tsup --watch",
+        "build": "tsup",
+        "clean": "rimraf build",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {},
+    "devDependencies": {}
+}
