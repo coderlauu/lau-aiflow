@@ -2,8 +2,13 @@ aiflow
 dependencygraph
 eslintcache
 Heyi
+Jamik
 miaoma
 miaomaignore
 njsproj
 ntvs
+nums
+shadcn
+tabler
+vaul
 vercel
