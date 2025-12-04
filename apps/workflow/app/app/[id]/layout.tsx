@@ -8,7 +8,7 @@ import { AppSidebar } from '@/components/app-sidebar'
 // import { SiteHeader } from '@/components/site-header'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 
-export default function AppLayout() {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
     return (
         <SidebarProvider
             style={
@@ -21,9 +21,7 @@ export default function AppLayout() {
             <AppSidebar variant="sidebar" />
             <SidebarInset>
                 {/* <SiteHeader /> */}
-                <div className="flex flex-1 flex-col">
-                    <div className="@container/main flex flex-1 flex-col gap-2">123</div>
-                </div>
+                <div className="flex flex-1 flex-col">{children}</div>
             </SidebarInset>
         </SidebarProvider>
     )

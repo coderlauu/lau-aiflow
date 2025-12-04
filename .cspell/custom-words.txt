@@ -8,7 +8,11 @@ miaomaignore
 njsproj
 ntvs
 nums
+pannable
+qwen
 shadcn
 tabler
 vaul
 vercel
+xyflow
+zoomable
