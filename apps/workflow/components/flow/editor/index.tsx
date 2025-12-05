@@ -51,7 +51,27 @@ const initialNodes: Node[] = [
         id: 'start-1',
         type: 'start',
         position: { x: 100, y: 200 },
-        data: { label: '开始' },
+        data: {
+            label: '开始',
+            config: {
+                inputs: [
+                    {
+                        name: 'count',
+                        type: 'number',
+                        defaultValue: '10',
+                        required: true,
+                        description: '循环次数',
+                    },
+                    {
+                        name: 'userName',
+                        type: 'string',
+                        defaultValue: 'Guest',
+                        required: false,
+                        description: '用户名称',
+                    },
+                ],
+            },
+        },
     },
     {
         id: 'llm-1',
@@ -113,6 +133,20 @@ function EditorInner() {
 
     const onNodesChange = useCallback((changes: any) => setNodes(nodes => applyNodeChanges(changes, nodes)), [])
 
+    const onUpdateNode = useCallback((nodeId: string, newData: any) => {
+        setNodes(nodes =>
+            nodes.map(node => {
+                if (node.id === nodeId) {
+                    return {
+                        ...node,
+                        data: newData,
+                    }
+                }
+                return node
+            })
+        )
+    }, [])
+
     const fitViewOptions = useMemo(() => ({ padding: 0.2, includeHiddenNodes: true }), [])
 
     return (
@@ -136,7 +170,7 @@ function EditorInner() {
             </div>
             {selectedNode && (
                 <div className="absolute top-4 right-6">
-                    <Settings node={selectedNode} />
+                    <Settings node={selectedNode} onUpdateNode={onUpdateNode} />
                 </div>
             )}
         </div>
