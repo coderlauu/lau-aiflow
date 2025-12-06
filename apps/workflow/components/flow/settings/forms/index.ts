@@ -4,8 +4,8 @@ export type { StartNodeConfig, InputParam, ParamType } from './start-settings-fo
 export { LLMSettingsForm } from './llm-settings-form'
 export type { LLMNodeConfig } from './llm-settings-form'
 
-export { ToolSettingsForm } from './tool-settings-form'
-export type { ToolNodeConfig } from './tool-settings-form'
+export { HttpSettingsForm } from './http-settings-form'
+export type { HttpNodeConfig, HttpMethod, BodyType, KeyValuePair } from './http-settings-form'
 
 export { ConditionSettingsForm } from './condition-settings-form'
 export type { ConditionNodeConfig, Intent } from './condition-settings-form'

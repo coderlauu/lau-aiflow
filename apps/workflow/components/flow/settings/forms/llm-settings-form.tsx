@@ -1,14 +1,16 @@
 'use client'
 
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 
+import { getAvailableNodeOutputs } from '../node-outputs'
 import { NodeSettingsFormProps } from '../types'
+import { VariableEditor } from '../variable-editor'
 
 /**
  * LLM 节点配置数据类型
@@ -25,7 +27,7 @@ export interface LLMNodeConfig {
 /**
  * LLM 节点设置表单
  */
-export function LLMSettingsForm({ node, onSave, onCancel }: NodeSettingsFormProps<LLMNodeConfig>) {
+export function LLMSettingsForm({ node, onSave, onCancel, flowContext }: NodeSettingsFormProps<LLMNodeConfig>) {
     const defaultValues: LLMNodeConfig = {
         model: (node.data?.config as any)?.model || 'gpt-3.5-turbo',
         systemPrompt: (node.data?.config as any)?.systemPrompt || '',
@@ -45,11 +47,20 @@ export function LLMSettingsForm({ node, onSave, onCancel }: NodeSettingsFormProp
         defaultValues,
     })
 
+    // 获取可用的上游节点输出
+    const availableOutputs = useMemo(() => {
+        if (!flowContext) return []
+        return getAvailableNodeOutputs(node.id, flowContext.nodes, flowContext.edges)
+    }, [node.id, flowContext])
+
     const onSubmit = (data: LLMNodeConfig) => {
         onSave?.(data)
     }
 
     const selectedModel = watch('model')
+    const systemPrompt = watch('systemPrompt') || ''
+    const userPrompt = watch('userPrompt') || ''
+    const assistantPrompt = watch('assistantPrompt') || ''
 
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -74,11 +85,12 @@ export function LLMSettingsForm({ node, onSave, onCancel }: NodeSettingsFormProp
 
             <Field>
                 <FieldLabel htmlFor="systemPrompt">系统提示词 (System)</FieldLabel>
-                <Textarea
-                    id="systemPrompt"
+                <VariableEditor
+                    value={systemPrompt}
+                    onChange={value => setValue('systemPrompt', value)}
+                    availableOutputs={availableOutputs}
                     placeholder="设定 AI 的角色、行为规范和背景信息..."
-                    className="min-h-[80px]"
-                    {...register('systemPrompt')}
+                    minHeight="80px"
                 />
                 <p className="text-xs text-muted-foreground mt-1">定义 AI 的角色和行为准则</p>
             </Field>
@@ -87,25 +99,24 @@ export function LLMSettingsForm({ node, onSave, onCancel }: NodeSettingsFormProp
                 <FieldLabel htmlFor="userPrompt">
                     用户提示词 (User) <span className="text-red-500">*</span>
                 </FieldLabel>
-                <Textarea
-                    id="userPrompt"
-                    placeholder="用户的输入内容，可使用 ${nodeId.field} 引用其他节点输出..."
-                    className="min-h-[100px]"
-                    {...register('userPrompt', {
-                        required: '用户提示词不能为空',
-                    })}
+                <VariableEditor
+                    value={userPrompt}
+                    onChange={value => setValue('userPrompt', value)}
+                    availableOutputs={availableOutputs}
+                    placeholder="用户的输入内容..."
+                    minHeight="100px"
                 />
                 {errors.userPrompt && <p className="text-sm text-red-500">{errors.userPrompt.message}</p>}
-                <p className="text-xs text-muted-foreground mt-1">支持使用 ${'{nodeId.field}'} 引用其他节点的输出</p>
             </Field>
 
             <Field>
                 <FieldLabel htmlFor="assistantPrompt">助理提示词 (Assistant)</FieldLabel>
-                <Textarea
-                    id="assistantPrompt"
-                    placeholder="预设的助理回复开头，引导模型按特定格式或方向回答..."
-                    className="min-h-[60px]"
-                    {...register('assistantPrompt')}
+                <VariableEditor
+                    value={assistantPrompt}
+                    onChange={value => setValue('assistantPrompt', value)}
+                    availableOutputs={availableOutputs}
+                    placeholder="预设的助理回复开头..."
+                    minHeight="60px"
                 />
                 <p className="text-xs text-muted-foreground mt-1">可预设回复的开头内容，引导输出格式</p>
             </Field>
@@ -143,17 +154,6 @@ export function LLMSettingsForm({ node, onSave, onCancel }: NodeSettingsFormProp
                 />
                 {errors.maxTokens && <p className="text-sm text-red-500">{errors.maxTokens.message}</p>}
             </Field>
-
-            <div className="flex gap-2 pt-4">
-                <Button type="submit" variant="default" className="flex-1">
-                    保存
-                </Button>
-                {onCancel && (
-                    <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
-                        取消
-                    </Button>
-                )}
-            </div>
         </form>
     )
 }

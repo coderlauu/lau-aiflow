@@ -1,19 +1,19 @@
 import { ConditionNode } from './condition-node'
 import { EndNode } from './end-node'
+import { HttpNode } from './http-node'
 import { LLMNode } from './llm-node'
 import { StartNode } from './start-node'
-import { ToolNode } from './tool-node'
 
 export const nodeTypes = {
     start: StartNode,
     llm: LLMNode,
-    tool: ToolNode,
+    http: HttpNode,
     end: EndNode,
     condition: ConditionNode,
 }
 
 export { StartNode }
 export { LLMNode }
-export { ToolNode }
+export { HttpNode }
 export { EndNode }
 export { ConditionNode }

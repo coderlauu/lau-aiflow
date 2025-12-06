@@ -1,4 +1,4 @@
-import { ConditionSettingsForm, EndSettingsForm, LLMSettingsForm, StartSettingsForm, ToolSettingsForm } from './forms'
+import { ConditionSettingsForm, EndSettingsForm, HttpSettingsForm, LLMSettingsForm, StartSettingsForm } from './forms'
 import { NodeKind, NodeSettingsFormComponent, NodeSettingsStrategy } from './types'
 
 /**
@@ -46,6 +46,6 @@ export const nodeSettingsRegistry = new NodeSettingsRegistry()
 // 注册所有节点类型的设置表单
 nodeSettingsRegistry.register('start', StartSettingsForm)
 nodeSettingsRegistry.register('llm', LLMSettingsForm)
-nodeSettingsRegistry.register('tool', ToolSettingsForm)
+nodeSettingsRegistry.register('http', HttpSettingsForm)
 nodeSettingsRegistry.register('condition', ConditionSettingsForm)
 nodeSettingsRegistry.register('end', EndSettingsForm)
