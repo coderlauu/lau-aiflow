@@ -8,6 +8,7 @@ import React, { useCallback, useMemo, useState } from 'react'
 import { Button } from '../../ui/button'
 import { nodeTypes } from '../nodes'
 import { Settings } from '../settings'
+import { FlowEditorHeader } from './header'
 
 type NodeKind = 'start' | 'llm' | 'http' | 'condition' | 'end'
 
@@ -200,6 +201,7 @@ function EditorInner() {
 
     return (
         <div className="h-full relative flex flex-col">
+            <FlowEditorHeader />
             <div className="flex-1">
                 <ReactFlow
                     nodes={nodes}
@@ -216,12 +218,11 @@ function EditorInner() {
                     }}
                 >
                     <Background bgColor="#f4f6fb" />
-                    <MiniMap pannable zoomable style={{ right: selectedNode ? 410 : 0 }} />
+                    <MiniMap pannable zoomable style={{ right: selectedNode ? 410 : 0, width: 120, height: 80 }} />
                     <Controls />
                 </ReactFlow>
             </div>
-
-            <div className="absolute top-4 right-6">
+            <div className="absolute top-12 right-4">
                 <Settings node={selectedNode} onUpdateNode={onUpdateNode} nodes={nodes} edges={edges} />
             </div>
         </div>

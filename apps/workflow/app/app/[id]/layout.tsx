@@ -4,25 +4,23 @@
  *   妙码学院官方出品，作者 @Heyi，供学员学习使用，可用作练习，可用作美化简历，不可开源。
  */
 
-import { AppSidebar } from '@/components/app-sidebar'
-// import { SiteHeader } from '@/components/site-header'
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { GlobalHeader } from '@/components/global-header'
+import { WorkflowSidebar } from '@/components/workflow-sidebar'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
     return (
-        <SidebarProvider
-            style={
-                {
-                    '--sidebar-width': 'calc(var(--spacing) * 72)',
-                    '--header-height': 'calc(var(--spacing) * 12)',
-                } as React.CSSProperties
-            }
-        >
-            <AppSidebar variant="sidebar" />
-            <SidebarInset>
-                {/* <SiteHeader /> */}
-                <div className="flex flex-1 flex-col">{children}</div>
-            </SidebarInset>
-        </SidebarProvider>
+        <div className="h-screen flex flex-col">
+            {/* 全局顶部导航 */}
+            <GlobalHeader />
+
+            {/* 主内容区 */}
+            <div className="flex-1 flex overflow-hidden">
+                {/* 左侧边栏 */}
+                <WorkflowSidebar />
+
+                {/* 内容区 */}
+                <main className="flex-1 flex flex-col overflow-hidden bg-[#f4f6fb]">{children}</main>
+            </div>
+        </div>
     )
 }
