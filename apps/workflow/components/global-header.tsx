@@ -1,8 +1,8 @@
 'use client'
 
-import { BookOpenIcon, CompassIcon, PuzzleIcon, SettingsIcon, WrenchIcon, ZapIcon } from 'lucide-react'
+import { BookOpenIcon, SettingsIcon, WrenchIcon, ZapIcon } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { redirect, usePathname } from 'next/navigation'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,10 @@ export function GlobalHeader() {
             return item.matchPaths.some(path => pathname.startsWith(path))
         }
         return pathname.startsWith(item.url)
+    }
+
+    const signOut = () => {
+        redirect(`/account/login?redirect=${encodeURIComponent(pathname)}`)
     }
 
     return (
@@ -108,7 +112,7 @@ export function GlobalHeader() {
                             设置
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem>退出登录</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => signOut()}>退出登录</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>

@@ -25,8 +25,16 @@
         "build:watch": "tsup --watch",
         "build": "tsup",
         "clean": "rimraf build",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "example": "tsx src/example/run-workflow.ts"
     },
-    "dependencies": {},
-    "devDependencies": {}
+    "dependencies": {
+        "@langchain/langgraph": "^1.0.0",
+        "@langchain/ollama": "^1.0.0",
+        "@langchain/core": "^1.0.3",
+        "zod": "^3.25.76"
+    },
+    "devDependencies": {
+        "tsx": "^4.19.2"
+    }
 }

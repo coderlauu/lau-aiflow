@@ -8,12 +8,14 @@ miaomaignore
 njsproj
 ntvs
 nums
+ollama
 pannable
 qwen
 shadcn
 tabler
+taiji
 vaul
 vercel
 xyflow
 zoomable
-taiji
+langchain
