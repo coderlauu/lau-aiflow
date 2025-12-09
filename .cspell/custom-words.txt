@@ -19,3 +19,7 @@ vercel
 xyflow
 zoomable
 langchain
+DMMF
+sqltag
+toolbelt
+sqlcommenter
