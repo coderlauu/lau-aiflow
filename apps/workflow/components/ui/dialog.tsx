@@ -6,8 +6,12 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
-function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-    return <DialogPrimitive.Root data-slot="dialog" {...props} />
+interface DialogRootProps extends React.ComponentProps<typeof DialogPrimitive.Root> {
+    modal?: boolean
+}
+
+function Dialog({ modal = true, ...props }: DialogRootProps) {
+    return <DialogPrimitive.Root data-slot="dialog" modal={modal} {...props} />
 }
 
 function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {

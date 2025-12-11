@@ -5,9 +5,10 @@
  */
 
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '@prisma/client'
 import { Pool } from 'pg'
 import { env } from 'prisma/config'
+
+import { PrismaClient } from '@/app/generated/prisma/client'
 
 const globalForPrisma = globalThis as unknown as {
     prisma: PrismaClient | undefined

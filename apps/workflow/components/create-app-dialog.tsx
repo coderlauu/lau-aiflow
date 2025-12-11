@@ -1,14 +1,16 @@
 'use client'
 
-import { BotIcon, MessageSquareIcon, WorkflowIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
+import type { AppInfo } from '@/components/app-card'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { appService } from '@/lib/services/app-service'
 import { cn } from '@/lib/utils'
 
 type AppType = 'workflow' | 'chatbot' | 'agent'
@@ -16,36 +18,15 @@ type AppType = 'workflow' | 'chatbot' | 'agent'
 interface CreateAppDialogProps {
     open: boolean
     onOpenChange: (open: boolean) => void
+    onAppCreated?: (app: AppInfo) => void
 }
-
-const appTypes: { value: AppType; label: string; description: string; icon: React.ReactNode }[] = [
-    {
-        value: 'workflow',
-        label: '工作流',
-        description: '通过可视化编排构建复杂的自动化流程',
-        icon: <WorkflowIcon size={20} />,
-    },
-    {
-        value: 'chatbot',
-        label: '聊天助手',
-        description: '创建智能对话机器人，支持多轮对话',
-        icon: <MessageSquareIcon size={20} />,
-    },
-    {
-        value: 'agent',
-        label: 'Agent',
-        description: '创建自主决策的智能代理',
-        icon: <BotIcon size={20} />,
-    },
-]
 
 const defaultIcons = ['🤖', '💬', '📊', '📄', '🔍', '✨', '🚀', '⚡', '🎯', '💡', '🔧', '📝']
 
-export function CreateAppDialog({ open, onOpenChange }: CreateAppDialogProps) {
+export function CreateAppDialog({ open, onOpenChange, onAppCreated }: CreateAppDialogProps) {
     const router = useRouter()
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
-    const [type, setType] = useState<AppType>('workflow')
     const [icon, setIcon] = useState('🤖')
     const [isCreating, setIsCreating] = useState(false)
 
@@ -53,61 +34,52 @@ export function CreateAppDialog({ open, onOpenChange }: CreateAppDialogProps) {
         if (!name.trim()) return
 
         setIsCreating(true)
-        // 模拟创建应用
-        await new Promise(resolve => setTimeout(resolve, 500))
+        try {
+            const newApp = await appService.create({
+                name: name.trim(),
+                description: description.trim() || undefined,
+                icon,
+                type: 'workflow',
+                tags: [],
+            })
 
-        // 创建成功后跳转到编辑页面
-        const newAppId = Date.now().toString()
-        onOpenChange(false)
-        router.push(`/app/${newAppId}/workflow`)
+            // 关闭对话框并重置表单
+            onOpenChange(false)
+            resetForm()
+
+            // 通知父组件
+            onAppCreated?.(newApp)
+
+            // 跳转到应用编辑页面
+            router.push(`/app/${newApp.id}/workflow`)
+        } catch (error) {
+            // eslint-disable-next-line no-console
+            console.error('创建应用失败:', error)
+            toast.error(error instanceof Error ? error.message : '创建应用失败')
+        } finally {
+            setIsCreating(false)
+        }
+    }
+
+    const resetForm = () => {
+        setName('')
+        setDescription('')
+        setIcon('🤖')
     }
 
     const handleClose = () => {
-        setName('')
-        setDescription('')
-        setType('workflow')
-        setIcon('🤖')
+        resetForm()
         onOpenChange(false)
     }
 
     return (
-        <Dialog open={open} onOpenChange={handleClose}>
+        <Dialog open={open} onOpenChange={handleClose} modal={false}>
             <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle>创建应用</DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-5 py-2">
-                    {/* <div className="space-y-2">
-                        <Label>应用类型</Label>
-                        <div className="grid grid-cols-3 gap-3">
-                            {appTypes.map(appType => (
-                                <div
-                                    key={appType.value}
-                                    className={cn(
-                                        'flex flex-col items-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-colors',
-                                        type === appType.value
-                                            ? 'border-blue-500 bg-blue-50'
-                                            : 'border-muted hover:border-muted-foreground/30'
-                                    )}
-                                    onClick={() => setType(appType.value)}
-                                >
-                                    <div
-                                        className={cn(
-                                            'w-10 h-10 rounded-lg flex items-center justify-center',
-                                            type === appType.value ? 'bg-blue-500 text-white' : 'bg-muted text-muted-foreground'
-                                        )}
-                                    >
-                                        {appType.icon}
-                                    </div>
-                                    <span className={cn('text-sm font-medium', type === appType.value && 'text-blue-600')}>
-                                        {appType.label}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </div> */}
-
                     {/* 应用图标 */}
                     <div className="space-y-2">
                         <Label>应用图标</Label>
@@ -139,7 +111,13 @@ export function CreateAppDialog({ open, onOpenChange }: CreateAppDialogProps) {
                             value={name}
                             onChange={e => setName(e.target.value)}
                             maxLength={50}
+                            onKeyDown={e => {
+                                if (e.key === 'Enter' && name.trim()) {
+                                    handleCreate()
+                                }
+                            }}
                         />
+                        <p className="text-xs text-muted-foreground text-right">{name.length}/50</p>
                     </div>
 
                     {/* 应用描述 */}
@@ -153,11 +131,12 @@ export function CreateAppDialog({ open, onOpenChange }: CreateAppDialogProps) {
                             rows={3}
                             maxLength={200}
                         />
+                        <p className="text-xs text-muted-foreground text-right">{description.length}/200</p>
                     </div>
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={handleClose}>
+                    <Button variant="outline" onClick={handleClose} disabled={isCreating}>
                         取消
                     </Button>
                     <Button onClick={handleCreate} disabled={!name.trim() || isCreating} className="bg-blue-600 hover:bg-blue-700">
