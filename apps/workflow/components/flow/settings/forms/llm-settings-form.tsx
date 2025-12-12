@@ -1,13 +1,13 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 
-import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
+import { useFormAutoSaveWithControl } from '../form-auto-save-wrapper'
 import { getAvailableNodeOutputs } from '../node-outputs'
 import { NodeSettingsFormProps } from '../types'
 import { VariableEditor } from '../variable-editor'
@@ -26,6 +26,7 @@ export interface LLMNodeConfig {
 
 /**
  * LLM 节点设置表单
+ * 使用 Controller 控制受控组件，避免不必要的重新渲染
  */
 export function LLMSettingsForm({ node, onSave, onCancel, flowContext }: NodeSettingsFormProps<LLMNodeConfig>) {
     const defaultValues: LLMNodeConfig = {
@@ -41,11 +42,13 @@ export function LLMSettingsForm({ node, onSave, onCancel, flowContext }: NodeSet
         register,
         handleSubmit,
         formState: { errors },
-        setValue,
-        watch,
+        control,
     } = useForm<LLMNodeConfig>({
         defaultValues,
     })
+
+    // 自动保存 - 使用 control 配合 useWatch，避免父组件重新渲染
+    useFormAutoSaveWithControl(control, onSave, true)
 
     // 获取可用的上游节点输出
     const availableOutputs = useMemo(() => {
@@ -57,70 +60,95 @@ export function LLMSettingsForm({ node, onSave, onCancel, flowContext }: NodeSet
         onSave?.(data)
     }
 
-    const selectedModel = watch('model')
-    const systemPrompt = watch('systemPrompt') || ''
-    const userPrompt = watch('userPrompt') || ''
-    const assistantPrompt = watch('assistantPrompt') || ''
-
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {/* 模型选择 - 使用 Controller */}
             <Field>
                 <FieldLabel htmlFor="model">
                     模型 <span className="text-red-500">*</span>
                 </FieldLabel>
-                <Select value={selectedModel} onValueChange={value => setValue('model', value)}>
-                    <SelectTrigger className="w-full" id="model">
-                        <SelectValue placeholder="请选择模型" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="gpt-3.5-turbo">gpt-3.5-turbo</SelectItem>
-                        <SelectItem value="gpt-4">gpt-4</SelectItem>
-                        <SelectItem value="gpt-4-turbo">gpt-4-turbo</SelectItem>
-                        <SelectItem value="qwen3-0.6b">qwen3-0.6b</SelectItem>
-                        <SelectItem value="qwen-max">qwen-max</SelectItem>
-                    </SelectContent>
-                </Select>
+                <Controller
+                    name="model"
+                    control={control}
+                    render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger className="w-full" id="model">
+                                <SelectValue placeholder="请选择模型" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="gpt-3.5-turbo">gpt-3.5-turbo</SelectItem>
+                                <SelectItem value="gpt-4">gpt-4</SelectItem>
+                                <SelectItem value="gpt-4-turbo">gpt-4-turbo</SelectItem>
+                                <SelectItem value="qwen3-0.6b">qwen3-0.6b</SelectItem>
+                                <SelectItem value="qwen-max">qwen-max</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    )}
+                />
                 {errors.model && <p className="text-sm text-red-500">{errors.model.message}</p>}
             </Field>
 
+            {/* 系统提示词 - 使用 Controller */}
             <Field>
                 <FieldLabel htmlFor="systemPrompt">系统提示词 (System)</FieldLabel>
-                <VariableEditor
-                    value={systemPrompt}
-                    onChange={value => setValue('systemPrompt', value)}
-                    availableOutputs={availableOutputs}
-                    placeholder="设定 AI 的角色、行为规范和背景信息..."
-                    minHeight="80px"
+                <Controller
+                    name="systemPrompt"
+                    control={control}
+                    render={({ field }) => (
+                        <VariableEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                            availableOutputs={availableOutputs}
+                            placeholder="设定 AI 的角色、行为规范和背景信息..."
+                            minHeight="80px"
+                        />
+                    )}
                 />
                 <p className="text-xs text-muted-foreground mt-1">定义 AI 的角色和行为准则</p>
             </Field>
 
+            {/* 用户提示词 - 使用 Controller */}
             <Field>
                 <FieldLabel htmlFor="userPrompt">
                     用户提示词 (User) <span className="text-red-500">*</span>
                 </FieldLabel>
-                <VariableEditor
-                    value={userPrompt}
-                    onChange={value => setValue('userPrompt', value)}
-                    availableOutputs={availableOutputs}
-                    placeholder="用户的输入内容..."
-                    minHeight="100px"
+                <Controller
+                    name="userPrompt"
+                    control={control}
+                    rules={{ required: '用户提示词不能为空' }}
+                    render={({ field }) => (
+                        <VariableEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                            availableOutputs={availableOutputs}
+                            placeholder="用户的输入内容..."
+                            minHeight="100px"
+                        />
+                    )}
                 />
                 {errors.userPrompt && <p className="text-sm text-red-500">{errors.userPrompt.message}</p>}
             </Field>
 
+            {/* 助理提示词 - 使用 Controller */}
             <Field>
                 <FieldLabel htmlFor="assistantPrompt">助理提示词 (Assistant)</FieldLabel>
-                <VariableEditor
-                    value={assistantPrompt}
-                    onChange={value => setValue('assistantPrompt', value)}
-                    availableOutputs={availableOutputs}
-                    placeholder="预设的助理回复开头..."
-                    minHeight="60px"
+                <Controller
+                    name="assistantPrompt"
+                    control={control}
+                    render={({ field }) => (
+                        <VariableEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                            availableOutputs={availableOutputs}
+                            placeholder="预设的助理回复开头..."
+                            minHeight="60px"
+                        />
+                    )}
                 />
                 <p className="text-xs text-muted-foreground mt-1">可预设回复的开头内容，引导输出格式</p>
             </Field>
 
+            {/* 温度 - 使用 register（原生 input 可以直接 register） */}
             <Field>
                 <FieldLabel htmlFor="temperature">温度 (Temperature)</FieldLabel>
                 <Input
@@ -139,6 +167,7 @@ export function LLMSettingsForm({ node, onSave, onCancel, flowContext }: NodeSet
                 {errors.temperature && <p className="text-sm text-red-500">{errors.temperature.message}</p>}
             </Field>
 
+            {/* 最大 Token 数 - 使用 register */}
             <Field>
                 <FieldLabel htmlFor="maxTokens">最大 Token 数</FieldLabel>
                 <Input

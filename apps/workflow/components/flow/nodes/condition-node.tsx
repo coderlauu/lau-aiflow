@@ -19,6 +19,7 @@ interface IntentNodeConfig {
 export function ConditionNode({ data, selected }: NodeProps) {
     const config = (data?.config as IntentNodeConfig) || {}
     const intents = config.intents || []
+    const label = (data?.label as string) || '意图识别'
 
     // 计算每个意图输出口的位置偏移
     const getHandleOffset = (index: number) => {
@@ -36,7 +37,7 @@ export function ConditionNode({ data, selected }: NodeProps) {
                 <div className="mr-3 bg-purple-700 text-white rounded-lg p-2 shadow-sm">
                     <ICON_MAP.condition size={14} />
                 </div>
-                <span className="font-bold">意图识别</span>
+                <span className="font-bold">{label}</span>
             </div>
             <div className="space-y-2">
                 <div className="flex items-center gap-2">

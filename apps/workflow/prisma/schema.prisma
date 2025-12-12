@@ -29,28 +29,57 @@ model User {
 }
 
 model App {
-  id          String   @id @default(cuid())
+  id          String      @id @default(cuid())
   name        String
   description String?
-  icon        String   @default("🤖")
-  type        AppType  @default(WORKFLOW)
-  tags        String[] @default([])
-  config      Json?    // 应用配置（工作流定义等）
-  version     Int      @default(1)
-  isPublished Boolean  @default(false)
-  isDeleted   Boolean  @default(false)
+  icon        String      @default("🤖")
+  type        AppType     @default(WORKFLOW)
+  tags        String[]    @default([])
+  config      Json?       // 应用配置（工作流定义等）
+  version     Int         @default(1)
+  isPublished Boolean     @default(false)
+  isDeleted   Boolean     @default(false)
 
   // 关联用户
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  // 关联工作流（一个应用可以有多个工作流版本）
+  workflows   Workflow[]
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
   publishedAt DateTime?
 
   @@index([userId])
   @@index([type])
   @@map("apps")
+}
+
+model Workflow {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+
+  // 工作流定义（节点、边、配置）
+  nodes       Json     // 节点数据
+  edges       Json     // 边数据
+
+  // 版本控制
+  version     Int      @default(1)
+  isPublished Boolean  @default(false)
+
+  // 关联应用
+  appId       String
+  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  publishedAt DateTime?
+
+  @@index([appId])
+  @@index([version])
+  @@map("workflows")
 }
 
 enum AppType {

@@ -1,16 +1,16 @@
 'use client'
 
 import { PlusIcon, Trash2Icon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Field, FieldContent, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 import { getAvailableNodeOutputs } from '../node-outputs'
 import { NodeSettingsFormProps } from '../types'
 import { VariableEditor } from '../variable-editor'
+import { VariableRenderer } from '../variable-renderer'
 
 /**
  * 输出参数类型
@@ -66,7 +66,7 @@ function OutputParamCard({
             </div>
 
             <div className="flex flex-col items-center gap-2">
-                <Field>
+                <Field className="w-full">
                     <FieldLabel className="text-xs">参数名</FieldLabel>
                     <FieldContent>
                         <Input
@@ -78,7 +78,7 @@ function OutputParamCard({
                     </FieldContent>
                 </Field>
 
-                <Field>
+                <Field className="w-full">
                     <FieldLabel className="text-xs">参数值</FieldLabel>
                     <FieldContent>
                         <VariableEditor
@@ -99,13 +99,43 @@ function OutputParamCard({
  * 结束节点设置表单
  */
 export function EndSettingsForm({ node, onSave, onCancel, flowContext }: NodeSettingsFormProps<EndNodeConfig>) {
-    const [outputs, setOutputs] = useState<OutputParam[]>((node.data?.config as any)?.outputs || [])
+    const configOutputs = (node.data?.config as any)?.outputs || []
+    const [outputs, setOutputs] = useState<OutputParam[]>(configOutputs)
+    const currentNodeIdRef = useRef(node.id)
+
+    // 当切换到不同节点时，重新加载数据
+    useEffect(() => {
+        if (node.id !== currentNodeIdRef.current) {
+            currentNodeIdRef.current = node.id
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setOutputs(configOutputs)
+        }
+    }, [node.id, configOutputs])
 
     // 获取可用的上游节点输出
     const availableOutputs = useMemo(() => {
         if (!flowContext) return []
         return getAvailableNodeOutputs(node.id, flowContext.nodes, flowContext.edges)
     }, [node.id, flowContext])
+
+    // 自动保存 - 当 outputs 变化时保存
+    const lastSavedRef = useRef<string>('')
+    useEffect(() => {
+        const currentDataStr = JSON.stringify({ outputs })
+        // 首次渲染或数据没变化时不保存
+        if (lastSavedRef.current === '' || currentDataStr === lastSavedRef.current) {
+            lastSavedRef.current = currentDataStr
+            return
+        }
+        // 500ms 防抖保存
+        const timer = setTimeout(() => {
+            // 过滤掉空的参数名
+            const validOutputs = outputs.filter(o => o.name.trim())
+            onSave?.({ outputs: validOutputs })
+            lastSavedRef.current = JSON.stringify({ outputs: validOutputs })
+        }, 500)
+        return () => clearTimeout(timer)
+    }, [outputs, onSave])
 
     const handleAddParam = () => {
         setOutputs([

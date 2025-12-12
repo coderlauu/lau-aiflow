@@ -1,19 +1,24 @@
+/*
+ *   Copyright (c) 2026 妙码学院 @Heyi
+ *   All rights reserved.
+ *   妙码学院官方出品，作者 @Heyi，供学员学习使用，可用作练习，可用作美化简历，不可开源。
+ */
 'use client'
 
-import { Node } from '@xyflow/react'
 import { useMemo } from 'react'
 
 import { nodeSettingsRegistry } from './registry'
 import { FlowContext, NodeKind } from './types'
 
 interface DynamicFormRendererProps {
-    node: Node
+    node: any
     onSave: (data: any) => void
     flowContext?: FlowContext
 }
 
 /**
  * 动态表单渲染器 - 根据节点类型渲染对应的表单组件
+ * 各表单组件内部已实现自动保存
  */
 export function DynamicFormRenderer({ node, onSave, flowContext }: DynamicFormRendererProps) {
     const FormComponent = useMemo(() => {
