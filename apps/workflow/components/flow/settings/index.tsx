@@ -15,13 +15,14 @@ interface SettingsProps {
     node?: Node | null
     onUpdateNode?: (nodeId: string, data: any) => void
     onUpdateNodeLabel?: (nodeId: string, label: string) => void
+    onClose?: () => void
     /** 所有节点 */
     nodes?: Node[]
     /** 所有边 */
     edges?: Edge[]
 }
 
-export function Settings({ node, onUpdateNode, onUpdateNodeLabel, nodes = [], edges = [] }: SettingsProps) {
+export function Settings({ node, onUpdateNode, onUpdateNodeLabel, onClose, nodes = [], edges = [] }: SettingsProps) {
     const NodeIcon = node?.type && getIcon(node.type)
 
     const handleSave = (data: any) => {
@@ -57,11 +58,11 @@ export function Settings({ node, onUpdateNode, onUpdateNodeLabel, nodes = [], ed
                                 onTitleChange={(newLabel: string) => onUpdateNodeLabel?.(node.id, newLabel)}
                             />
                         </div>
-                        <Button variant="outline" size="icon-sm">
+                        <Button variant="ghost" size="icon-sm" onClick={onClose}>
                             <X />
                         </Button>
                     </div>
-                    <div className="space-y-4 px-4 overflow-y-auto h-[calc(100vh-200px)]">
+                    <div className="space-y-4 px-4 overflow-y-auto h-[calc(100vh-190px)]">
                         {node && <DynamicFormRenderer node={node} onSave={handleSave} flowContext={flowContext} />}
                     </div>
                 </div>

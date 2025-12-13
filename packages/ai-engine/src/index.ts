@@ -25,6 +25,7 @@ export {
 
 // 日志系统
 export { DefaultExecutionLogger, createExecutionLogger } from './logger'
+export type { LogCallback } from './logger'
 
 // 核心工具
 export { createExecutionContext, GraphBuilder, VariableResolver } from './core'
