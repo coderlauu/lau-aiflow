@@ -47,6 +47,9 @@ model App {
   // 关联工作流（一个应用可以有多个工作流版本）
   workflows   Workflow[]
 
+  // 关联执行历史
+  executions  WorkflowExecution[]
+
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   publishedAt DateTime?
@@ -80,6 +83,46 @@ model Workflow {
   @@index([appId])
   @@index([version])
   @@map("workflows")
+}
+
+// 工作流执行历史记录
+model WorkflowExecution {
+  id           String              @id @default(cuid())
+  executionId  String              @unique // 执行唯一标识
+
+  // 执行状态
+  status       ExecutionStatus     @default(RUNNING)
+
+  // 输入输出
+  inputs       Json?               // 输入参数
+  outputs      Json?               // 输出结果
+  error        String?             // 错误信息
+
+  // 执行统计
+  duration     Int?                // 执行耗时(毫秒)
+  totalTokens  Int                 @default(0) // Token消耗
+
+  // 节点执行追踪
+  nodeTraces   Json?               // 节点执行详情
+
+  // 关联应用
+  appId        String
+  app          App                 @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  // 执行时间
+  startedAt    DateTime            @default(now())
+  completedAt  DateTime?
+
+  @@index([appId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("workflow_executions")
+}
+
+enum ExecutionStatus {
+  RUNNING
+  SUCCESS
+  ERROR
 }
 
 enum AppType {

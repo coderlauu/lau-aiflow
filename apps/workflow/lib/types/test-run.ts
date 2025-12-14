@@ -27,6 +27,7 @@ export interface NodeTraceInfo {
     startTime?: Date
     endTime?: Date
     duration?: number
+    inputs?: Record<string, unknown>
     outputs?: Record<string, unknown>
     error?: string
     logs: ExecutionLogEntry[]
@@ -80,8 +81,14 @@ export interface NodeStartEventData {
 /**
  * 节点结束事件数据
  */
-export interface NodeEndEventData extends NodeExecutionResult {
+export interface NodeEndEventData {
     nodeId: string
+    success: boolean
+    inputs?: Record<string, unknown>
+    outputs: Record<string, unknown>
+    error?: Error
+    duration: number
+    matchedBranch?: string
 }
 
 /**

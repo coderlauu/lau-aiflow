@@ -86,6 +86,8 @@ export interface NodeExecutionResult {
     outputs: Record<string, unknown>
     error?: Error
     duration: number
+    /** 节点输入（从上游节点输出解析后的值） */
+    inputs?: Record<string, unknown>
     /** 条件节点专用：匹配的意图分支ID */
     matchedBranch?: string
 }

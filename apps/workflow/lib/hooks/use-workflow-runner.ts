@@ -212,6 +212,7 @@ export function useWorkflowRunner({ appId, nodes, edges }: UseWorkflowRunnerOpti
                             status: data.success ? 'success' : 'error',
                             endTime: new Date(event.timestamp),
                             duration: data.duration,
+                            inputs: data.inputs,
                             outputs: data.outputs,
                             error: data.error?.message,
                         })

@@ -3,8 +3,10 @@
 import Placeholder from '@tiptap/extension-placeholder'
 import { EditorContent, JSONContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { ChevronDownIcon, XIcon } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+
+import { cn } from '@/lib/utils'
 
 import { getColor, ICON_MAP } from '../../icon-map'
 import { AvailableNodeOutput, formatVariableExpression, NodeOutputVariable } from '../node-outputs'
@@ -32,6 +34,8 @@ interface VariableEditorProps {
     singleVariable?: boolean
     /** 单行模式：高度与 Input 一致，不显示提示文本 */
     singleLine?: boolean
+    /** 隐藏边框（用于表格内嵌） */
+    hideBorder?: boolean
 }
 
 /**
@@ -335,6 +339,7 @@ function RichTextEditor({
     disabled,
     className,
     singleLine,
+    hideBorder,
 }: {
     value: string
     onChange: (value: string) => void
@@ -344,6 +349,7 @@ function RichTextEditor({
     disabled?: boolean
     className?: string
     singleLine: boolean
+    hideBorder?: boolean
 }) {
     const initialContent = useMemo(() => textToContent(value, availableOutputs), [value, availableOutputs])
 
@@ -402,13 +408,16 @@ function RichTextEditor({
     // 单行模式样式
     const containerStyle = singleLine ? { height: '36px' } : { minHeight }
     const editorClassName = singleLine
-        ? 'h-full px-3 flex items-center text-sm [&_.ProseMirror]:outline-none [&_.ProseMirror]:flex-1 [&_.ProseMirror]:whitespace-nowrap [&_.ProseMirror]:overflow-x-auto [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none'
+        ? 'h-full px-3 flex items-center text-sm [&_.ProseMirror]:outline-none [&_.ProseMirror]:flex-1 [&_.ProseMirror]:whitespace-nowrap [&_.ProseMirror]:overflow-x-auto [&_.ProseMirror]:overflow-y-hidden [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none'
         : 'px-3 py-2 text-sm [&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[60px] [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none'
 
     return (
-        <div className={`relative ${className || ''}`}>
+        <div className={cn('relative', className || '')}>
             <div
-                className="rounded-md border border-input bg-background ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+                className={cn(
+                    'bg-background ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 overflow-hidden',
+                    hideBorder ? 'border-0 rounded-none' : 'rounded-md border border-input'
+                )}
                 style={containerStyle}
             >
                 {/* 编辑器内容 */}
@@ -442,6 +451,7 @@ export function VariableEditor({
     className,
     singleVariable = false,
     singleLine = false,
+    hideBorder = false,
 }: VariableEditorProps) {
     // 单变量选择模式
     if (singleVariable) {
@@ -467,6 +477,7 @@ export function VariableEditor({
             disabled={disabled}
             className={className}
             singleLine={singleLine}
+            hideBorder={hideBorder}
         />
     )
 }

@@ -57,33 +57,93 @@ export interface HttpNodeConfig {
 }
 
 /**
- * 键值对值编辑器组件 - 使用 Controller 避免父组件重新渲染
+ * 键值对表格组件
  */
-function KeyValueValueEditor({
-    control,
-    name,
-    availableOutputs,
-    placeholder,
-}: {
+interface KeyValueTableProps {
+    fields: Array<{ id: string; key: string; value: string }>
     control: any
-    name: `headers.${number}.value` | `params.${number}.value` | `formData.${number}.value`
+    namePrefix: 'headers' | 'params' | 'formData'
+    keyPlaceholder: string
+    valuePlaceholder: string
+    onAdd: () => void
+    onRemove: (index: number) => void
     availableOutputs: ReturnType<typeof getAvailableNodeOutputs>
-    placeholder: string
-}) {
+    keyLabel?: string
+    valueLabel?: string
+}
+
+function KeyValueTable({
+    fields,
+    control,
+    namePrefix,
+    keyPlaceholder,
+    valuePlaceholder,
+    onAdd,
+    onRemove,
+    availableOutputs,
+    keyLabel = 'Key',
+    valueLabel = 'Value',
+}: KeyValueTableProps) {
     return (
-        <Controller
-            name={name}
-            control={control}
-            render={({ field }) => (
-                <VariableEditor
-                    value={field.value}
-                    onChange={field.onChange}
-                    availableOutputs={availableOutputs}
-                    placeholder={placeholder}
-                    singleLine
-                />
-            )}
-        />
+        <div className="border rounded-md overflow-hidden">
+            <table className="w-full">
+                <thead className="bg-muted/50">
+                    <tr className="text-left text-xs text-muted-foreground">
+                        <th className="px-3 py-2 font-medium w-1/2">{keyLabel}</th>
+                        <th className="px-3 py-2 font-medium w-1/2">{valueLabel}</th>
+                        <th className="px-2 py-2 font-medium w-10 text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y">
+                    {fields.map((field, index) => (
+                        <tr key={field.id}>
+                            <td className="px-3 py-2 align-top">
+                                <Input
+                                    placeholder={keyPlaceholder}
+                                    className="h-8 text-sm"
+                                    {...control.register(`${namePrefix}.${index}.key` as const)}
+                                />
+                            </td>
+                            <td className="px-3 py-2 align-top">
+                                <Controller
+                                    name={`${namePrefix}.${index}.value` as const}
+                                    control={control}
+                                    render={({ field }) => (
+                                        <VariableEditor
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                            availableOutputs={availableOutputs}
+                                            placeholder={valuePlaceholder}
+                                            minHeight="60px"
+                                            className="text-sm"
+                                            hideBorder
+                                        />
+                                    )}
+                                />
+                            </td>
+                            <td className="px-2 py-2 text-center align-top">
+                                <Button type="button" variant="ghost" size="icon-sm" onClick={() => onRemove(index)} className="mx-auto">
+                                    <TrashIcon size={14} />
+                                </Button>
+                            </td>
+                        </tr>
+                    ))}
+                    {fields.length === 0 && (
+                        <tr>
+                            <td colSpan={3} className="px-3 py-4 text-center text-xs text-muted-foreground">
+                                暂无数据，点击下方按钮添加
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+            <div className="border-t p-2">
+                <Button type="button" variant="outline" size="sm" className="w-full" onClick={onAdd}>
+                    <PlusIcon size={14} className="mr-1" />
+                    添加
+                </Button>
+            </div>
+        </div>
     )
 }
 
@@ -101,7 +161,6 @@ const bodyTypeOptions: { value: BodyType; label: string }[] = [
 
 /**
  * HTTP 请求节点设置表单
- * 使用 Controller 和 useWatch 优化性能
  */
 export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSettingsFormProps<HttpNodeConfig>) {
     const defaultValues: HttpNodeConfig = {
@@ -157,10 +216,10 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
         return getAvailableNodeOutputs(node.id, flowContext.nodes, flowContext.edges)
     }, [node.id, flowContext])
 
-    // 自动保存 - 使用 control 配合 useWatch
+    // 自动保存
     useFormAutoSaveWithControl(control, onSave, true)
 
-    // 使用 useWatch 局部监听需要条件渲染的字段，避免整个表单重新渲染
+    // 使用 useWatch 局部监听需要条件渲染的字段
     const method = useWatch({ control, name: 'method' })
     const bodyType = useWatch({ control, name: 'bodyType' })
 
@@ -168,10 +227,10 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
         onSave?.(data)
     }
 
-    // 是否显示请求体配置（GET 和 DELETE 通常不发送 body）
+    // 是否显示请求体配置
     const showBody = method !== 'GET' && method !== 'DELETE'
 
-    // 是否使用表单数据（键值对形式）
+    // 是否使用表单数据
     const useFormData = bodyType === 'form-data' || bodyType === 'x-www-form-urlencoded'
 
     // 是否使用文本编辑器
@@ -184,8 +243,7 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
                 <FieldLabel htmlFor="url">
                     请求 URL <span className="text-red-500">*</span>
                 </FieldLabel>
-                <div className="flex gap-2 items-center">
-                    {/* Method Select - 使用 Controller */}
+                <div className="flex gap-2">
                     <Controller
                         name="method"
                         control={control}
@@ -204,90 +262,57 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
                             </Select>
                         )}
                     />
-                    {/* URL - 使用 Controller */}
-                    <div className="flex-1">
-                        <Controller
-                            name="url"
-                            control={control}
-                            render={({ field }) => (
-                                <VariableEditor
-                                    value={field.value || ''}
-                                    onChange={field.onChange}
-                                    availableOutputs={availableOutputs}
-                                    placeholder="https://api.example.com/endpoint"
-                                    singleLine
-                                />
-                            )}
-                        />
-                    </div>
+                    <Controller
+                        name="url"
+                        control={control}
+                        render={({ field }) => (
+                            <VariableEditor
+                                value={field.value || ''}
+                                onChange={field.onChange}
+                                availableOutputs={availableOutputs}
+                                placeholder="https://api.example.com/endpoint"
+                                minHeight="70px"
+                            />
+                        )}
+                    />
                 </div>
                 {errors.url && <p className="text-sm text-red-500">{errors.url.message}</p>}
             </Field>
 
-            {/* 超时设置 - 使用 register */}
+            {/* 超时设置 */}
             <Field>
                 <FieldLabel htmlFor="timeout">超时时间 (ms)</FieldLabel>
                 <Input id="timeout" type="number" placeholder="30000" {...register('timeout', { valueAsNumber: true })} />
             </Field>
 
-            {/* 请求头 */}
+            {/* 请求头 - 表格形式 */}
             <Field>
-                <div className="flex items-center justify-between mb-2">
-                    <FieldLabel>请求头 (Headers)</FieldLabel>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => appendHeader({ key: '', value: '' })}>
-                        <PlusIcon size={14} className="mr-1" />
-                        添加
-                    </Button>
-                </div>
-                <div className="space-y-2">
-                    {headerFields.map((field, index) => (
-                        <div key={field.id} className="flex gap-2 items-center">
-                            <Input placeholder="Header Name" className="flex-1 h-9" {...register(`headers.${index}.key` as const)} />
-                            <div className="flex-1">
-                                <KeyValueValueEditor
-                                    control={control}
-                                    name={`headers.${index}.value`}
-                                    availableOutputs={availableOutputs}
-                                    placeholder="Header Value"
-                                />
-                            </div>
-                            <Button type="button" variant="ghost" size="icon-sm" onClick={() => removeHeader(index)}>
-                                <TrashIcon size={14} />
-                            </Button>
-                        </div>
-                    ))}
-                    {headerFields.length === 0 && <p className="text-xs text-muted-foreground">点击上方添加按钮添加请求头</p>}
-                </div>
+                <FieldLabel>请求头 (Headers)</FieldLabel>
+                <KeyValueTable
+                    fields={headerFields}
+                    control={control}
+                    namePrefix="headers"
+                    keyPlaceholder="Header Name"
+                    valuePlaceholder="Header Value"
+                    onAdd={() => appendHeader({ key: '', value: '' })}
+                    onRemove={removeHeader}
+                    availableOutputs={availableOutputs}
+                />
             </Field>
 
-            {/* Query 参数 */}
+            {/* Query 参数 - 表格形式 */}
             <Field>
-                <div className="flex items-center justify-between mb-2">
-                    <FieldLabel>Query 参数 (Params)</FieldLabel>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => appendParam({ key: '', value: '' })}>
-                        <PlusIcon size={14} className="mr-1" />
-                        添加
-                    </Button>
-                </div>
-                <div className="space-y-2">
-                    {paramFields.map((field, index) => (
-                        <div key={field.id} className="flex gap-2 items-center">
-                            <Input placeholder="Param Name" className="flex-1 h-9" {...register(`params.${index}.key` as const)} />
-                            <div className="flex-1">
-                                <KeyValueValueEditor
-                                    control={control}
-                                    name={`params.${index}.value`}
-                                    availableOutputs={availableOutputs}
-                                    placeholder="Param Value"
-                                />
-                            </div>
-                            <Button type="button" variant="ghost" size="icon-sm" onClick={() => removeParam(index)}>
-                                <TrashIcon size={14} />
-                            </Button>
-                        </div>
-                    ))}
-                    {paramFields.length === 0 && <p className="text-xs text-muted-foreground">点击上方添加按钮添加 Query 参数</p>}
-                </div>
+                <FieldLabel>Query 参数 (Params)</FieldLabel>
+                <KeyValueTable
+                    fields={paramFields}
+                    control={control}
+                    namePrefix="params"
+                    keyPlaceholder="Param Name"
+                    valuePlaceholder="Param Value"
+                    onAdd={() => appendParam({ key: '', value: '' })}
+                    onRemove={removeParam}
+                    availableOutputs={availableOutputs}
+                />
             </Field>
 
             {/* 请求体 */}
@@ -295,7 +320,7 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
                 <Field>
                     <FieldLabel className="mb-3">请求体 (Body)</FieldLabel>
 
-                    {/* Body 类型 Radio Group - 使用 Controller */}
+                    {/* Body 类型选择 */}
                     <Controller
                         name="bodyType"
                         control={control}
@@ -303,7 +328,7 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
                             <RadioGroup
                                 value={field.value}
                                 onValueChange={(value: BodyType) => field.onChange(value)}
-                                className="flex flex-wrap gap-4 mb-4"
+                                className="flex flex-wrap gap-x-4 gap-y-2 mb-4"
                             >
                                 {bodyTypeOptions.map(option => (
                                     <div key={option.value} className="flex items-center space-x-2">
@@ -317,7 +342,7 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
                         )}
                     />
 
-                    {/* JSON 或 raw 模式：使用多行编辑器 - 使用 Controller */}
+                    {/* JSON 或 raw 模式 */}
                     {useTextEditor && (
                         <Controller
                             name="body"
@@ -335,40 +360,21 @@ export function HttpSettingsForm({ node, onSave, onCancel, flowContext }: NodeSe
                         />
                     )}
 
-                    {/* Form 模式：键值对形式 */}
+                    {/* Form 模式 - 表格形式 */}
                     {useFormData && (
-                        <div className="space-y-2">
-                            <div className="flex justify-end">
-                                <Button type="button" variant="ghost" size="sm" onClick={() => appendFormData({ key: '', value: '' })}>
-                                    <PlusIcon size={14} className="mr-1" />
-                                    添加字段
-                                </Button>
-                            </div>
-                            {formDataFields.map((field, index) => (
-                                <div key={field.id} className="flex gap-2 items-center">
-                                    <Input
-                                        placeholder="Field Name"
-                                        className="flex-1 h-9"
-                                        {...register(`formData.${index}.key` as const)}
-                                    />
-                                    <div className="flex-1">
-                                        <KeyValueValueEditor
-                                            control={control}
-                                            name={`formData.${index}.value`}
-                                            availableOutputs={availableOutputs}
-                                            placeholder="Field Value"
-                                        />
-                                    </div>
-                                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => removeFormData(index)}>
-                                        <TrashIcon size={14} />
-                                    </Button>
-                                </div>
-                            ))}
-                            {formDataFields.length === 0 && <p className="text-xs text-muted-foreground">点击上方添加按钮添加表单字段</p>}
-                        </div>
+                        <KeyValueTable
+                            fields={formDataFields}
+                            control={control}
+                            namePrefix="formData"
+                            keyPlaceholder="Field Name"
+                            valuePlaceholder="Field Value"
+                            onAdd={() => appendFormData({ key: '', value: '' })}
+                            onRemove={removeFormData}
+                            availableOutputs={availableOutputs}
+                        />
                     )}
 
-                    {/* binary 模式：文件上传提示 */}
+                    {/* binary 模式提示 */}
                     {bodyType === 'binary' && (
                         <div className="border border-dashed rounded-md p-4 text-center text-muted-foreground text-sm">
                             Binary 模式暂不支持，请使用其他方式上传文件
