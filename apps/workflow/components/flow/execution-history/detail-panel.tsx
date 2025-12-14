@@ -6,7 +6,7 @@
 'use client'
 
 import type { NodeKind } from '@miaoma-aiflow/ai-engine'
-import type { Node } from '@xyflow/react'
+import type { Edge, Node } from '@xyflow/react'
 import { HistoryIcon, Loader2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -53,6 +53,7 @@ interface ExecutionDetailPanelProps {
     appId: string
     executionId: string | null
     nodes: Node[]
+    edges: Edge[]
 }
 
 /**
@@ -130,7 +131,7 @@ function convertToTestRunState(detail: ExecutionDetail | null, nodes: Node[]): T
 /**
  * Execution Detail Panel Component
  */
-export function ExecutionDetailPanel({ open, onOpenChange, appId, executionId, nodes }: ExecutionDetailPanelProps) {
+export function ExecutionDetailPanel({ open, onOpenChange, appId, executionId, nodes, edges }: ExecutionDetailPanelProps) {
     const [detail, setDetail] = useState<ExecutionDetail | null>(null)
     const [isLoading, setIsLoading] = useState(false)
 
@@ -216,7 +217,7 @@ export function ExecutionDetailPanel({ open, onOpenChange, appId, executionId, n
                                 </TabsContent>
 
                                 <TabsContent value="trace" className="px-4 py-4 mt-0">
-                                    <TraceTab nodeTraces={testRunState.nodeTraces} nodes={nodes} />
+                                    <TraceTab nodeTraces={testRunState.nodeTraces} nodes={nodes} edges={edges} />
                                 </TabsContent>
                             </ScrollArea>
                         </Tabs>
