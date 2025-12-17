@@ -79,3 +79,4 @@ dist-ssr
 .claude/
 docker/*
 apps/workflow/app/generated
+apps/api-server/src/generated
