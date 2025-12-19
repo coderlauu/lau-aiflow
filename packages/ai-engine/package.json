@@ -11,11 +11,12 @@
     "description": "妙码 AI 应用引擎",
     "type": "module",
     "source": "src/index.ts",
-    "main": "build/esm/index.js",
+    "main": "build/cjs/index.js",
     "module": "build/esm/index.js",
     "types": "build/esm/index.d.ts",
     "exports": {
         ".": {
+            "require": "./build/cjs/index.cjs",
             "import": "./build/esm/index.js",
             "types": "./build/esm/index.d.ts"
         },
