@@ -7,7 +7,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common'
 import { Request } from 'express'
 
-import { PrismaService } from '../../prisma/prisma.service.js'
+import { PrismaService } from '../../prisma/prisma.service'
 
 // 扩展 Request 类型，添加自定义属性
 export interface AppContext {

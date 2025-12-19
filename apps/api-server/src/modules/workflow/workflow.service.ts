@@ -4,11 +4,21 @@
  *   妙码学院官方出品，作者 @Heyi，供学员学习使用，可用作练习，可用作美化简历，不可开源。
  */
 
+import { createWorkflowEngine, type ExecutionLogEntry, type WorkflowDefinition } from '@miaoma-aiflow/ai-engine'
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { randomUUID } from 'crypto'
 
-import { PrismaService } from '../../prisma/prisma.service.js'
-import { RunWorkflowDto, WorkflowExecutionResultDto } from './dto/run-workflow.dto.js'
+import { PrismaService } from '../../prisma/prisma.service'
+import type { RunWorkflowDto, WorkflowExecutionResultDto } from './dto/run-workflow.dto'
+
+// SSE 事件类型
+export interface SSEEvent {
+    type: 'node:start' | 'node:end' | 'log' | 'complete' | 'error'
+    data: unknown
+}
+
+// SSE 回调函数类型
+export type SSECallback = (event: SSEEvent) => void
 
 @Injectable()
 export class WorkflowService {
@@ -17,7 +27,7 @@ export class WorkflowService {
     constructor(private readonly prisma: PrismaService) {}
 
     /**
-     * 执行工作流
+     * 执行工作流（同步模式）
      */
     async runWorkflow(appId: string, publishedWorkflowId: string | null, dto: RunWorkflowDto): Promise<WorkflowExecutionResultDto> {
         // 获取发布的工作流
@@ -30,6 +40,11 @@ export class WorkflowService {
 
         const workflow = await this.prisma.workflow.findUnique({
             where: { id: publishedWorkflowId },
+            include: {
+                app: {
+                    select: { name: true },
+                },
+            },
         })
 
         if (!workflow) {
@@ -54,12 +69,24 @@ export class WorkflowService {
         })
 
         try {
-            // TODO: 这里需要接入 ai-engine 包执行工作流
-            // 目前返回模拟结果
             this.logger.log(`Starting workflow execution: ${executionId}`)
 
-            // 模拟工作流执行
-            const outputs = await this.executeWorkflowNodes(workflow.nodes as unknown[], dto.inputs)
+            // 创建工作流引擎
+            const engine = createWorkflowEngine({
+                ollamaBaseUrl: process.env.OLLAMA_BASE_URL || 'http://localhost:11434',
+                verbose: process.env.NODE_ENV === 'development',
+            })
+
+            // 构建工作流定义
+            const workflowDefinition: WorkflowDefinition = {
+                id: workflow.id,
+                name: workflow.name,
+                nodes: workflow.nodes as unknown as WorkflowDefinition['nodes'],
+                edges: workflow.edges as unknown as WorkflowDefinition['edges'],
+            }
+
+            // 执行工作流
+            const result = await engine.execute(workflowDefinition, dto.inputs)
 
             const duration = Date.now() - startTime
 
@@ -67,19 +94,22 @@ export class WorkflowService {
             await this.prisma.workflowExecution.update({
                 where: { id: execution.id },
                 data: {
-                    status: 'SUCCESS',
-                    outputs: outputs as object,
+                    status: result.success ? 'SUCCESS' : 'ERROR',
+                    outputs: result.outputs as object,
+                    error: result.error?.message,
                     duration,
+                    nodeTraces: result.logs as object,
                     completedAt: new Date(),
                 },
             })
 
             return {
                 executionId,
-                status: 'SUCCESS',
-                outputs,
+                status: result.success ? 'SUCCESS' : 'ERROR',
+                outputs: result.outputs,
+                error: result.error?.message,
                 duration,
-                totalTokens: 0,
+                totalTokens: 0, // TODO: 从日志中统计 token
             }
         } catch (error) {
             const duration = Date.now() - startTime
@@ -108,15 +138,149 @@ export class WorkflowService {
     }
 
     /**
-     * 执行工作流节点（临时实现，后续接入 ai-engine）
+     * 执行工作流（流式模式，支持 SSE）
      */
-    private async executeWorkflowNodes(nodes: unknown[], inputs: Record<string, unknown>): Promise<Record<string, unknown>> {
-        // TODO: 接入 @miaoma-aiflow/ai-engine 执行实际工作流
-        // 目前返回简单的回显结果
-        return {
-            result: `Workflow executed with inputs: ${JSON.stringify(inputs)}`,
-            timestamp: new Date().toISOString(),
-            nodeCount: Array.isArray(nodes) ? nodes.length : 0,
+    async runWorkflowStream(appId: string, publishedWorkflowId: string | null, dto: RunWorkflowDto, onEvent: SSECallback): Promise<void> {
+        // 获取发布的工作流
+        if (!publishedWorkflowId) {
+            onEvent({
+                type: 'error',
+                data: { code: 'WORKFLOW_NOT_FOUND', message: '应用未配置工作流' },
+            })
+            return
+        }
+
+        const workflow = await this.prisma.workflow.findUnique({
+            where: { id: publishedWorkflowId },
+        })
+
+        if (!workflow) {
+            onEvent({
+                type: 'error',
+                data: { code: 'WORKFLOW_NOT_FOUND', message: '工作流不存在' },
+            })
+            return
+        }
+
+        // 生成执行 ID
+        const executionId = `exec_${randomUUID().replace(/-/g, '').slice(0, 16)}`
+        const startTime = Date.now()
+
+        // 创建执行记录
+        const execution = await this.prisma.workflowExecution.create({
+            data: {
+                executionId,
+                appId,
+                inputs: dto.inputs as object,
+                status: 'RUNNING',
+            },
+        })
+
+        try {
+            this.logger.log(`Starting workflow stream execution: ${executionId}`)
+
+            // 创建工作流引擎
+            const engine = createWorkflowEngine({
+                ollamaBaseUrl: process.env.OLLAMA_BASE_URL || 'http://localhost:11434',
+                verbose: true,
+            })
+
+            // 构建工作流定义
+            const workflowDefinition: WorkflowDefinition = {
+                id: workflow.id,
+                name: workflow.name,
+                nodes: workflow.nodes as unknown as WorkflowDefinition['nodes'],
+                edges: workflow.edges as unknown as WorkflowDefinition['edges'],
+            }
+
+            // 执行工作流（带实时回调）
+            const result = await engine.execute(workflowDefinition, dto.inputs, {
+                onNodeStart: (nodeId, nodeType, nodeName) => {
+                    onEvent({
+                        type: 'node:start',
+                        data: { nodeId, nodeType, nodeName, executionId },
+                    })
+                },
+                onNodeEnd: (nodeId, nodeResult) => {
+                    onEvent({
+                        type: 'node:end',
+                        data: {
+                            nodeId,
+                            success: nodeResult.success,
+                            outputs: nodeResult.outputs,
+                            duration: nodeResult.duration,
+                            executionId,
+                        },
+                    })
+                },
+                onLog: (entry: ExecutionLogEntry) => {
+                    onEvent({
+                        type: 'log',
+                        data: {
+                            timestamp: entry.timestamp,
+                            level: entry.level,
+                            phase: entry.phase,
+                            message: entry.message,
+                            nodeId: entry.nodeId,
+                            executionId,
+                        },
+                    })
+                },
+            })
+
+            const duration = Date.now() - startTime
+
+            // 更新执行记录
+            await this.prisma.workflowExecution.update({
+                where: { id: execution.id },
+                data: {
+                    status: result.success ? 'SUCCESS' : 'ERROR',
+                    outputs: result.outputs as object,
+                    error: result.error?.message,
+                    duration,
+                    nodeTraces: result.logs as object,
+                    completedAt: new Date(),
+                },
+            })
+
+            // 发送完成事件
+            onEvent({
+                type: 'complete',
+                data: {
+                    executionId,
+                    status: result.success ? 'SUCCESS' : 'ERROR',
+                    outputs: result.outputs,
+                    error: result.error?.message,
+                    duration,
+                },
+            })
+        } catch (error) {
+            const duration = Date.now() - startTime
+            const errorMessage = error instanceof Error ? error.message : '执行失败'
+
+            // 更新执行记录
+            await this.prisma.workflowExecution.update({
+                where: { id: execution.id },
+                data: {
+                    status: 'ERROR',
+                    error: errorMessage,
+                    duration,
+                    completedAt: new Date(),
+                },
+            })
+
+            this.logger.error(`Workflow stream execution failed: ${executionId}`, error)
+
+            // 发送错误事件
+            onEvent({
+                type: 'error',
+                data: {
+                    executionId,
+                    code: 'EXECUTION_ERROR',
+                    message: errorMessage,
+                    duration,
+                },
+            })
         }
     }
 }
