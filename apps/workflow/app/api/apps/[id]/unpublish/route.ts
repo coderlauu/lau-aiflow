@@ -47,12 +47,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             return apiError(ErrorCode.INVALID_OPERATION, '应用尚未发布')
         }
 
-        // 3. 取消发布
+        // 3. 取消发布（保留发布版本历史，仅清除激活状态）
         await prisma.app.update({
             where: { id: appId },
             data: {
                 isPublished: false,
-                publishedWorkflowId: null,
+                activePublishedId: null,
                 publishedAt: null,
             },
         })

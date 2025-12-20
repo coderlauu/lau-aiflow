@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 
+import { Prisma } from '@/app/generated/prisma/client'
 import { apiError, ErrorCode } from '@/lib/api-response'
 import { getCurrentUserId } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -33,7 +34,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                 id: true,
                 isPublished: true,
                 publishedAt: true,
-                publishedWorkflowId: true,
+                activePublishedId: true,
+                activePublished: {
+                    select: {
+                        id: true,
+                        version: true,
+                        publishedAt: true,
+                    },
+                },
             },
         })
 
@@ -56,7 +64,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
  * 发布应用 API
  * POST /api/apps/[id]/publish
  *
- * 验证权限后，锁定当前工作流版本，将应用标记为已发布
+ * 验证权限后，创建工作流快照（PublishedApp），将应用标记为已发布
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
@@ -77,8 +85,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             select: {
                 id: true,
                 name: true,
+                description: true,
                 isPublished: true,
-                publishedWorkflowId: true,
+                activePublishedId: true,
             },
         })
 
@@ -106,7 +115,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             return apiError(ErrorCode.INVALID_WORKFLOW, '工作流为空，无法发布。请先添加节点')
         }
 
-        // 3. 验证工作流必须有开始节点和结束节点
+        // 4. 验证工作流必须有开始节点和结束节点
         const nodeTypes = workflowNodes.map(n => n.type)
         if (!nodeTypes.includes('start')) {
             return apiError(ErrorCode.INVALID_WORKFLOW, '工作流缺少开始节点，无法发布')
@@ -115,15 +124,36 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             return apiError(ErrorCode.INVALID_WORKFLOW, '工作流缺少结束节点，无法发布')
         }
 
-        // 4. 检查是否是更新发布
+        // 5. 检查是否是更新发布
         const isUpdate = app.isPublished
 
-        // 5. 更新应用发布状态
+        // 6. 获取当前应用的最大发布版本号
+        const latestPublished = await prisma.publishedApp.findFirst({
+            where: { appId },
+            orderBy: { version: 'desc' },
+            select: { version: true },
+        })
+        const nextVersion = (latestPublished?.version ?? 0) + 1
+
+        // 7. 创建新的发布版本（工作流快照）
+        const publishedApp = await prisma.publishedApp.create({
+            data: {
+                version: nextVersion,
+                name: app.name,
+                description: app.description,
+                nodes: workflow.nodes as Prisma.InputJsonValue,
+                edges: workflow.edges as Prisma.InputJsonValue,
+                appId,
+                publishedBy: userId,
+            },
+        })
+
+        // 8. 更新应用发布状态，指向新的发布版本
         await prisma.app.update({
             where: { id: appId },
             data: {
                 isPublished: true,
-                publishedWorkflowId: workflow.id,
+                activePublishedId: publishedApp.id,
                 publishedAt: new Date(),
             },
         })
@@ -132,6 +162,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             success: true,
             data: {
                 isUpdate,
+                version: nextVersion,
+                publishedAppId: publishedApp.id,
                 message: isUpdate ? '应用已更新发布！' : '应用发布成功！',
             },
         })

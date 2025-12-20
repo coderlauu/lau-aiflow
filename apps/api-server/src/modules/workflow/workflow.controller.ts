@@ -9,7 +9,7 @@ import type { Request, Response } from 'express'
 
 import { ApiKeyGuard } from '../../common/guards/api-key.guard'
 import { RunWorkflowDto, WorkflowExecutionResultDto } from './dto/run-workflow.dto'
-import { type SSEEvent, WorkflowService } from './workflow.service'
+import { type ExecutionContext, type SSEEvent, WorkflowService } from './workflow.service'
 
 @Controller('v1/apps')
 @UseGuards(ApiKeyGuard)
@@ -31,7 +31,12 @@ export class WorkflowController {
         @Req() request: Request,
         @Res({ passthrough: true }) response: Response
     ): Promise<WorkflowExecutionResultDto | void> {
-        const { id: appId, publishedWorkflowId } = request.appContext!
+        // 构建执行上下文
+        const context: ExecutionContext = {
+            appId: request.appContext!.id,
+            activePublishedId: request.appContext!.activePublishedId,
+            apiKeyId: request.apiKeyContext!.id,
+        }
 
         // 流式模式：SSE 响应
         if (dto.stream) {
@@ -49,7 +54,7 @@ export class WorkflowController {
             }
 
             // 执行工作流并流式返回
-            await this.workflowService.runWorkflowStream(appId, publishedWorkflowId, dto, sendEvent)
+            await this.workflowService.runWorkflowStream(context, dto, sendEvent)
 
             // 结束 SSE 连接
             response.end()
@@ -57,6 +62,6 @@ export class WorkflowController {
         }
 
         // 同步模式：直接返回结果
-        return this.workflowService.runWorkflow(appId, publishedWorkflowId, dto)
+        return this.workflowService.runWorkflow(context, dto)
     }
 }

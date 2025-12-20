@@ -20,6 +20,13 @@ export interface SSEEvent {
 // SSE 回调函数类型
 export type SSECallback = (event: SSEEvent) => void
 
+// 执行上下文
+export interface ExecutionContext {
+    appId: string
+    activePublishedId: string | null
+    apiKeyId: string
+}
+
 @Injectable()
 export class WorkflowService {
     private readonly logger = new Logger(WorkflowService.name)
@@ -28,29 +35,28 @@ export class WorkflowService {
 
     /**
      * 执行工作流（同步模式）
+     * 使用 PublishedApp 获取工作流定义，执行记录存入 AppExecution
      */
-    async runWorkflow(appId: string, publishedWorkflowId: string | null, dto: RunWorkflowDto): Promise<WorkflowExecutionResultDto> {
-        // 获取发布的工作流
-        if (!publishedWorkflowId) {
+    async runWorkflow(context: ExecutionContext, dto: RunWorkflowDto): Promise<WorkflowExecutionResultDto> {
+        const { appId, activePublishedId, apiKeyId } = context
+
+        // 检查是否有激活的发布版本
+        if (!activePublishedId) {
             throw new BadRequestException({
-                code: 'WORKFLOW_NOT_FOUND',
-                message: '应用未配置工作流',
+                code: 'APP_NOT_PUBLISHED',
+                message: '应用未发布，请先发布应用',
             })
         }
 
-        const workflow = await this.prisma.workflow.findUnique({
-            where: { id: publishedWorkflowId },
-            include: {
-                app: {
-                    select: { name: true },
-                },
-            },
+        // 获取发布的应用版本
+        const publishedApp = await this.prisma.publishedApp.findUnique({
+            where: { id: activePublishedId },
         })
 
-        if (!workflow) {
+        if (!publishedApp) {
             throw new NotFoundException({
-                code: 'WORKFLOW_NOT_FOUND',
-                message: '工作流不存在',
+                code: 'PUBLISHED_APP_NOT_FOUND',
+                message: '发布版本不存在',
             })
         }
 
@@ -58,18 +64,19 @@ export class WorkflowService {
         const executionId = `exec_${randomUUID().replace(/-/g, '').slice(0, 16)}`
         const startTime = Date.now()
 
-        // 创建执行记录
-        const execution = await this.prisma.workflowExecution.create({
+        // 创建执行记录（使用 AppExecution）
+        const execution = await this.prisma.appExecution.create({
             data: {
                 executionId,
-                appId,
+                publishedAppId: activePublishedId,
+                apiKeyId,
                 inputs: dto.inputs as object,
                 status: 'RUNNING',
             },
         })
 
         try {
-            this.logger.log(`Starting workflow execution: ${executionId}`)
+            this.logger.log(`Starting app execution: ${executionId} (published: ${publishedApp.name} v${publishedApp.version})`)
 
             // 创建工作流引擎
             const engine = createWorkflowEngine({
@@ -77,12 +84,12 @@ export class WorkflowService {
                 verbose: process.env.NODE_ENV === 'development',
             })
 
-            // 构建工作流定义
+            // 构建工作流定义（从 PublishedApp 快照获取）
             const workflowDefinition: WorkflowDefinition = {
-                id: workflow.id,
-                name: workflow.name,
-                nodes: workflow.nodes as unknown as WorkflowDefinition['nodes'],
-                edges: workflow.edges as unknown as WorkflowDefinition['edges'],
+                id: publishedApp.id,
+                name: publishedApp.name,
+                nodes: publishedApp.nodes as unknown as WorkflowDefinition['nodes'],
+                edges: publishedApp.edges as unknown as WorkflowDefinition['edges'],
             }
 
             // 执行工作流
@@ -91,7 +98,7 @@ export class WorkflowService {
             const duration = Date.now() - startTime
 
             // 更新执行记录
-            await this.prisma.workflowExecution.update({
+            await this.prisma.appExecution.update({
                 where: { id: execution.id },
                 data: {
                     status: result.success ? 'SUCCESS' : 'ERROR',
@@ -116,7 +123,7 @@ export class WorkflowService {
             const errorMessage = error instanceof Error ? error.message : '执行失败'
 
             // 更新执行记录
-            await this.prisma.workflowExecution.update({
+            await this.prisma.appExecution.update({
                 where: { id: execution.id },
                 data: {
                     status: 'ERROR',
@@ -126,7 +133,7 @@ export class WorkflowService {
                 },
             })
 
-            this.logger.error(`Workflow execution failed: ${executionId}`, error)
+            this.logger.error(`App execution failed: ${executionId}`, error)
 
             return {
                 executionId,
@@ -139,25 +146,29 @@ export class WorkflowService {
 
     /**
      * 执行工作流（流式模式，支持 SSE）
+     * 使用 PublishedApp 获取工作流定义，执行记录存入 AppExecution
      */
-    async runWorkflowStream(appId: string, publishedWorkflowId: string | null, dto: RunWorkflowDto, onEvent: SSECallback): Promise<void> {
-        // 获取发布的工作流
-        if (!publishedWorkflowId) {
+    async runWorkflowStream(context: ExecutionContext, dto: RunWorkflowDto, onEvent: SSECallback): Promise<void> {
+        const { appId, activePublishedId, apiKeyId } = context
+
+        // 检查是否有激活的发布版本
+        if (!activePublishedId) {
             onEvent({
                 type: 'error',
-                data: { code: 'WORKFLOW_NOT_FOUND', message: '应用未配置工作流' },
+                data: { code: 'APP_NOT_PUBLISHED', message: '应用未发布，请先发布应用' },
             })
             return
         }
 
-        const workflow = await this.prisma.workflow.findUnique({
-            where: { id: publishedWorkflowId },
+        // 获取发布的应用版本
+        const publishedApp = await this.prisma.publishedApp.findUnique({
+            where: { id: activePublishedId },
         })
 
-        if (!workflow) {
+        if (!publishedApp) {
             onEvent({
                 type: 'error',
-                data: { code: 'WORKFLOW_NOT_FOUND', message: '工作流不存在' },
+                data: { code: 'PUBLISHED_APP_NOT_FOUND', message: '发布版本不存在' },
             })
             return
         }
@@ -166,18 +177,19 @@ export class WorkflowService {
         const executionId = `exec_${randomUUID().replace(/-/g, '').slice(0, 16)}`
         const startTime = Date.now()
 
-        // 创建执行记录
-        const execution = await this.prisma.workflowExecution.create({
+        // 创建执行记录（使用 AppExecution）
+        const execution = await this.prisma.appExecution.create({
             data: {
                 executionId,
-                appId,
+                publishedAppId: activePublishedId,
+                apiKeyId,
                 inputs: dto.inputs as object,
                 status: 'RUNNING',
             },
         })
 
         try {
-            this.logger.log(`Starting workflow stream execution: ${executionId}`)
+            this.logger.log(`Starting app stream execution: ${executionId} (published: ${publishedApp.name} v${publishedApp.version})`)
 
             // 创建工作流引擎
             const engine = createWorkflowEngine({
@@ -185,12 +197,12 @@ export class WorkflowService {
                 verbose: true,
             })
 
-            // 构建工作流定义
+            // 构建工作流定义（从 PublishedApp 快照获取）
             const workflowDefinition: WorkflowDefinition = {
-                id: workflow.id,
-                name: workflow.name,
-                nodes: workflow.nodes as unknown as WorkflowDefinition['nodes'],
-                edges: workflow.edges as unknown as WorkflowDefinition['edges'],
+                id: publishedApp.id,
+                name: publishedApp.name,
+                nodes: publishedApp.nodes as unknown as WorkflowDefinition['nodes'],
+                edges: publishedApp.edges as unknown as WorkflowDefinition['edges'],
             }
 
             // 执行工作流（带实时回调）
@@ -231,7 +243,7 @@ export class WorkflowService {
             const duration = Date.now() - startTime
 
             // 更新执行记录
-            await this.prisma.workflowExecution.update({
+            await this.prisma.appExecution.update({
                 where: { id: execution.id },
                 data: {
                     status: result.success ? 'SUCCESS' : 'ERROR',
@@ -259,7 +271,7 @@ export class WorkflowService {
             const errorMessage = error instanceof Error ? error.message : '执行失败'
 
             // 更新执行记录
-            await this.prisma.workflowExecution.update({
+            await this.prisma.appExecution.update({
                 where: { id: execution.id },
                 data: {
                     status: 'ERROR',
@@ -269,7 +281,7 @@ export class WorkflowService {
                 },
             })
 
-            this.logger.error(`Workflow stream execution failed: ${executionId}`, error)
+            this.logger.error(`App stream execution failed: ${executionId}`, error)
 
             // 发送错误事件
             onEvent({

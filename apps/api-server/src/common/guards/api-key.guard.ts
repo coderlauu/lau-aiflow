@@ -13,7 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service'
 export interface AppContext {
     id: string
     name: string
-    publishedWorkflowId: string | null
+    activePublishedId: string | null // 当前激活的发布版本 ID
 }
 
 export interface ApiKeyContext {
@@ -66,7 +66,7 @@ export class ApiKeyGuard implements CanActivate {
                         name: true,
                         isPublished: true,
                         isDeleted: true,
-                        publishedWorkflowId: true,
+                        activePublishedId: true,
                     },
                 },
             },
@@ -129,7 +129,7 @@ export class ApiKeyGuard implements CanActivate {
         request.appContext = {
             id: apiKey.app.id,
             name: apiKey.app.name,
-            publishedWorkflowId: apiKey.app.publishedWorkflowId,
+            activePublishedId: apiKey.app.activePublishedId,
         }
         request.apiKeyContext = {
             id: apiKey.id,
