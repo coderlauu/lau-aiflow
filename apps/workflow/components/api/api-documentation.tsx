@@ -5,18 +5,43 @@
  */
 'use client'
 
-import { BookOpenIcon, CheckCircleIcon, CopyIcon } from 'lucide-react'
+import { CheckCircleIcon, CopyIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface ApiDocumentationProps {
     appId: string
     appName: string
+}
+
+// 代码块组件 - 移到组件外部避免每次渲染重新创建
+interface CodeBlockProps {
+    code: string
+    section: string
+    copiedSection: string | null
+    onCopy: (code: string, section: string) => void
+}
+
+function CodeBlock({ code, section, copiedSection, onCopy }: CodeBlockProps) {
+    return (
+        <div className="group relative">
+            <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-4 text-sm text-zinc-100">
+                <code>{code}</code>
+            </pre>
+            <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100"
+                onClick={() => onCopy(code, section)}
+            >
+                {copiedSection === section ? <CheckCircleIcon className="size-4 text-green-500" /> : <CopyIcon className="size-4" />}
+            </Button>
+        </div>
+    )
 }
 
 export function ApiDocumentation({ appId, appName }: ApiDocumentationProps) {
@@ -124,63 +149,50 @@ eventSource.onerror = (error) => {
   eventSource.close();
 };`
 
-    // 代码块组件
-    const CodeBlock = ({ code, language, section }: { code: string; language: string; section: string }) => (
-        <div className="relative group">
-            <pre className="bg-zinc-950 text-zinc-100 p-4 rounded-lg overflow-x-auto text-sm">
-                <code>{code}</code>
-            </pre>
-            <Button
-                variant="ghost"
-                size="sm"
-                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={() => handleCopy(code, section)}
-            >
-                {copiedSection === section ? <CheckCircleIcon className="size-4 text-green-500" /> : <CopyIcon className="size-4" />}
-            </Button>
-        </div>
-    )
-
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <BookOpenIcon className="size-5" />
-                    接入文档
-                </CardTitle>
-                <CardDescription>了解如何通过 API 调用「{appName}」应用</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+        <div>
+            {/* 标题 */}
+            <div className="mb-6">
+                <h2 className="text-lg font-semibold">接入文档</h2>
+                <p className="text-muted-foreground text-sm">了解如何通过 API 调用「{appName}」应用</p>
+            </div>
+
+            <div className="space-y-8">
                 {/* API 端点 */}
                 <section>
-                    <h3 className="text-lg font-semibold mb-3">API 端点</h3>
-                    <div className="bg-muted p-4 rounded-lg">
-                        <div className="flex items-center gap-2 mb-2">
+                    <h3 className="mb-3 font-semibold">API 端点</h3>
+                    <div className="bg-muted rounded-lg p-4">
+                        <div className="mb-2 flex items-center gap-2">
                             <Badge>POST</Badge>
-                            <code className="text-sm font-mono">{workflowEndpoint}</code>
+                            <code className="font-mono text-sm">{workflowEndpoint}</code>
                         </div>
-                        <p className="text-sm text-muted-foreground">运行工作流并获取结果</p>
+                        <p className="text-muted-foreground text-sm">运行工作流并获取结果</p>
                     </div>
                 </section>
 
                 {/* 认证 */}
                 <section>
-                    <h3 className="text-lg font-semibold mb-3">认证方式</h3>
-                    <p className="text-sm text-muted-foreground mb-3">所有 API 请求都需要在 Header 中携带 API Key 进行认证：</p>
-                    <CodeBlock code={`Authorization: Bearer YOUR_API_KEY`} language="text" section="auth" />
+                    <h3 className="mb-3 font-semibold">认证方式</h3>
+                    <p className="text-muted-foreground mb-3 text-sm">所有 API 请求都需要在 Header 中携带 API Key 进行认证：</p>
+                    <CodeBlock
+                        code={`Authorization: Bearer YOUR_API_KEY`}
+                        section="auth"
+                        copiedSection={copiedSection}
+                        onCopy={handleCopy}
+                    />
                 </section>
 
                 {/* 请求参数 */}
                 <section>
-                    <h3 className="text-lg font-semibold mb-3">请求参数</h3>
-                    <div className="border rounded-lg overflow-hidden">
+                    <h3 className="mb-3 font-semibold">请求参数</h3>
+                    <div className="overflow-hidden rounded-lg border">
                         <table className="w-full text-sm">
                             <thead className="bg-muted">
                                 <tr>
-                                    <th className="text-left p-3 font-medium">参数</th>
-                                    <th className="text-left p-3 font-medium">类型</th>
-                                    <th className="text-left p-3 font-medium">必填</th>
-                                    <th className="text-left p-3 font-medium">说明</th>
+                                    <th className="p-3 text-left font-medium">参数</th>
+                                    <th className="p-3 text-left font-medium">类型</th>
+                                    <th className="p-3 text-left font-medium">必填</th>
+                                    <th className="p-3 text-left font-medium">说明</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -203,7 +215,7 @@ eventSource.onerror = (error) => {
 
                 {/* 代码示例 */}
                 <section>
-                    <h3 className="text-lg font-semibold mb-3">代码示例</h3>
+                    <h3 className="mb-3 font-semibold">代码示例</h3>
                     <Tabs defaultValue="curl">
                         <TabsList>
                             <TabsTrigger value="curl">cURL</TabsTrigger>
@@ -212,47 +224,47 @@ eventSource.onerror = (error) => {
                             <TabsTrigger value="stream">流式调用</TabsTrigger>
                         </TabsList>
                         <TabsContent value="curl" className="mt-3">
-                            <CodeBlock code={curlExample} language="bash" section="curl" />
+                            <CodeBlock code={curlExample} section="curl" copiedSection={copiedSection} onCopy={handleCopy} />
                         </TabsContent>
                         <TabsContent value="javascript" className="mt-3">
-                            <CodeBlock code={jsExample} language="javascript" section="js" />
+                            <CodeBlock code={jsExample} section="js" copiedSection={copiedSection} onCopy={handleCopy} />
                         </TabsContent>
                         <TabsContent value="python" className="mt-3">
-                            <CodeBlock code={pythonExample} language="python" section="python" />
+                            <CodeBlock code={pythonExample} section="python" copiedSection={copiedSection} onCopy={handleCopy} />
                         </TabsContent>
                         <TabsContent value="stream" className="mt-3">
-                            <CodeBlock code={streamExample} language="javascript" section="stream" />
+                            <CodeBlock code={streamExample} section="stream" copiedSection={copiedSection} onCopy={handleCopy} />
                         </TabsContent>
                     </Tabs>
                 </section>
 
                 {/* 响应格式 */}
                 <section>
-                    <h3 className="text-lg font-semibold mb-3">响应格式</h3>
+                    <h3 className="mb-3 font-semibold">响应格式</h3>
                     <Tabs defaultValue="success">
                         <TabsList>
                             <TabsTrigger value="success">成功响应</TabsTrigger>
                             <TabsTrigger value="error">错误响应</TabsTrigger>
                         </TabsList>
                         <TabsContent value="success" className="mt-3">
-                            <CodeBlock code={responseExample} language="json" section="response" />
+                            <CodeBlock code={responseExample} section="response" copiedSection={copiedSection} onCopy={handleCopy} />
                         </TabsContent>
                         <TabsContent value="error" className="mt-3">
-                            <CodeBlock code={errorResponseExample} language="json" section="error" />
+                            <CodeBlock code={errorResponseExample} section="error" copiedSection={copiedSection} onCopy={handleCopy} />
                         </TabsContent>
                     </Tabs>
                 </section>
 
                 {/* 错误码 */}
                 <section>
-                    <h3 className="text-lg font-semibold mb-3">错误码说明</h3>
-                    <div className="border rounded-lg overflow-hidden">
+                    <h3 className="mb-3 font-semibold">错误码说明</h3>
+                    <div className="overflow-hidden rounded-lg border">
                         <table className="w-full text-sm">
                             <thead className="bg-muted">
                                 <tr>
-                                    <th className="text-left p-3 font-medium">错误码</th>
-                                    <th className="text-left p-3 font-medium">HTTP 状态码</th>
-                                    <th className="text-left p-3 font-medium">说明</th>
+                                    <th className="p-3 text-left font-medium">错误码</th>
+                                    <th className="p-3 text-left font-medium">HTTP 状态码</th>
+                                    <th className="p-3 text-left font-medium">说明</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -293,15 +305,15 @@ eventSource.onerror = (error) => {
 
                 {/* 使用限制 */}
                 <section>
-                    <h3 className="text-lg font-semibold mb-3">使用限制</h3>
-                    <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                    <h3 className="mb-3 font-semibold">使用限制</h3>
+                    <ul className="text-muted-foreground list-inside list-disc space-y-1 text-sm">
                         <li>每个 API Key 默认无调用次数限制</li>
                         <li>单次请求超时时间为 60 秒</li>
                         <li>请求体最大 1MB</li>
                         <li>建议为不同环境（开发、测试、生产）创建独立的 API Key</li>
                     </ul>
                 </section>
-            </CardContent>
-        </Card>
+            </div>
+        </div>
     )
 }

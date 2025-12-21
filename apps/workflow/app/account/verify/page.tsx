@@ -6,7 +6,7 @@
 'use client'
 
 import { IconCheck, IconLoader2, IconX } from '@tabler/icons-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -17,9 +17,9 @@ export default function VerifyPage() {
     const [status, setStatus] = useState<VerifyStatus>('loading')
     const [message, setMessage] = useState('')
     const router = useRouter()
-    const searchParams = useSearchParams()
 
     useEffect(() => {
+        const searchParams = new URLSearchParams(window.location.search)
         const token = searchParams.get('token')
 
         if (!token) {
@@ -46,7 +46,7 @@ export default function VerifyPage() {
         }
 
         verifyEmail()
-    }, [searchParams])
+    }, [])
 
     const handleGoToLogin = () => {
         router.push('/account/login')

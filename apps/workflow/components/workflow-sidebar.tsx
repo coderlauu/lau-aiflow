@@ -17,7 +17,7 @@ import { Separator } from './ui/separator'
 const menuItems = [
     { title: '编排', url: 'workflow', icon: LayoutDashboardIcon },
     { title: '访问 API', url: 'api', icon: CodeIcon },
-    { title: '日志', url: 'logs', icon: FileTextIcon },
+    { title: '日志', url: 'execution-logs', icon: FileTextIcon },
     { title: '监测', url: 'monitoring', icon: ActivityIcon },
 ]
 
@@ -34,7 +34,7 @@ export function WorkflowSidebar() {
     const isActive = (url: string) => pathname.includes(`/${url}`)
 
     return (
-        <aside className="w-[220px] bg-white flex flex-col shrink-0">
+        <aside className="w-[220px] bg-violet-50/20 flex flex-col shrink-0">
             {/* 应用信息 */}
             <div className="p-3">
                 <div className="flex items-center justify-between mb-2">
