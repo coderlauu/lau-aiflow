@@ -80,3 +80,4 @@ dist-ssr
 docker/*
 apps/workflow/app/generated
 apps/api-server/src/generated
+apps/webapp/app/generated
