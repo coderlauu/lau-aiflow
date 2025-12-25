@@ -77,7 +77,8 @@ dist-ssr
 .devcontainer/data
 .devcontainer/postgresql_data
 .claude/
-docker/*
+docker/postgresql_data
+docker/qdrant_storage
 apps/workflow/app/generated
 apps/api-server/src/generated
 apps/webapp/app/generated
