@@ -5,10 +5,10 @@
  */
 
 export { DefaultWorkflowValidator } from './workflow-validator'
-export { StartValidator, EndValidator, LLMValidator, ConditionValidator, HTTPValidator } from './node-validators'
+export { StartValidator, EndValidator, LLMValidator, ConditionValidator, HTTPValidator, KnowledgeValidator } from './node-validators'
 export type { NodeValidator, WorkflowValidator } from './types'
 
-import { ConditionValidator, EndValidator, HTTPValidator, LLMValidator, StartValidator } from './node-validators'
+import { ConditionValidator, EndValidator, HTTPValidator, KnowledgeValidator, LLMValidator, StartValidator } from './node-validators'
 import { DefaultWorkflowValidator } from './workflow-validator'
 
 /**
@@ -22,5 +22,6 @@ export function createDefaultWorkflowValidator(): DefaultWorkflowValidator {
         new LLMValidator(),
         new ConditionValidator(),
         new HTTPValidator(),
+        new KnowledgeValidator(),
     ])
 }

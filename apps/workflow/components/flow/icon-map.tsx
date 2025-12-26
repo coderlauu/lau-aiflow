@@ -1,4 +1,4 @@
-import { Brain, GitBranch, Globe, HomeIcon, Terminal } from 'lucide-react'
+import { BookOpen, Brain, GitBranch, Globe, HomeIcon, Terminal } from 'lucide-react'
 
 export const ICON_MAP = {
     start: HomeIcon,
@@ -6,6 +6,7 @@ export const ICON_MAP = {
     http: Globe,
     end: Terminal,
     condition: GitBranch,
+    knowledge: BookOpen,
 }
 
 export function getIcon(type: string) {
@@ -20,6 +21,8 @@ export function getIcon(type: string) {
             return <Terminal size={14} />
         case 'condition':
             return <GitBranch size={14} />
+        case 'knowledge':
+            return <BookOpen size={14} />
     }
 }
 
@@ -35,5 +38,7 @@ export const getColor = (type: string) => {
             return 'bg-orange-700'
         case 'condition':
             return 'bg-purple-700'
+        case 'knowledge':
+            return 'bg-cyan-700'
     }
 }

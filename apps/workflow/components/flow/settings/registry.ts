@@ -1,4 +1,11 @@
-import { ConditionSettingsForm, EndSettingsForm, HttpSettingsForm, LLMSettingsForm, StartSettingsForm } from './forms'
+import {
+    ConditionSettingsForm,
+    EndSettingsForm,
+    HttpSettingsForm,
+    KnowledgeSettingsForm,
+    LLMSettingsForm,
+    StartSettingsForm,
+} from './forms'
 import { NodeKind, NodeSettingsFormComponent, NodeSettingsStrategy } from './types'
 
 /**
@@ -49,3 +56,4 @@ nodeSettingsRegistry.register('llm', LLMSettingsForm)
 nodeSettingsRegistry.register('http', HttpSettingsForm)
 nodeSettingsRegistry.register('condition', ConditionSettingsForm)
 nodeSettingsRegistry.register('end', EndSettingsForm)
+nodeSettingsRegistry.register('knowledge', KnowledgeSettingsForm)

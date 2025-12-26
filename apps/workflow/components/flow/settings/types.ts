@@ -4,7 +4,7 @@ import { ComponentType } from 'react'
 /**
  * 节点类型
  */
-export type NodeKind = 'start' | 'llm' | 'http' | 'condition' | 'end'
+export type NodeKind = 'start' | 'llm' | 'http' | 'condition' | 'end' | 'knowledge'
 
 /**
  * 流程上下文 - 包含所有节点和边的信息

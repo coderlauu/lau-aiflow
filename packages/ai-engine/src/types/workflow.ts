@@ -7,7 +7,7 @@
 /**
  * 节点类型枚举
  */
-export type NodeKind = 'start' | 'llm' | 'http' | 'condition' | 'end'
+export type NodeKind = 'start' | 'llm' | 'http' | 'condition' | 'end' | 'knowledge'
 
 /**
  * 工作流节点定义

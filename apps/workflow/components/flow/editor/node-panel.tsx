@@ -6,12 +6,12 @@
 'use client'
 
 import { clsx } from 'clsx'
-import { Brain, GitBranch, Globe, HomeIcon, PlusIcon, Terminal } from 'lucide-react'
+import { BookOpen, Brain, GitBranch, Globe, HomeIcon, PlusIcon, Terminal } from 'lucide-react'
 import { memo } from 'react'
 
 import { getColor } from '../icon-map'
 
-export type NodeKind = 'start' | 'llm' | 'http' | 'condition' | 'end'
+export type NodeKind = 'start' | 'llm' | 'http' | 'condition' | 'end' | 'knowledge'
 
 interface NodeItem {
     type: NodeKind
@@ -27,6 +27,7 @@ const nodeIcons = {
     http: Globe,
     condition: GitBranch,
     end: Terminal,
+    knowledge: BookOpen,
 }
 
 const nodeItems: NodeItem[] = [
@@ -42,6 +43,12 @@ const nodeItems: NodeItem[] = [
         label: '大模型',
         description: '调用 LLM 进行文本处理',
         icon: <Brain size={14} />,
+    },
+    {
+        type: 'knowledge',
+        label: '知识库',
+        description: '从知识库检索相关内容',
+        icon: <BookOpen size={14} />,
     },
     {
         type: 'http',
