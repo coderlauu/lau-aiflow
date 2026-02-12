@@ -174,6 +174,7 @@ export function ConditionSettingsForm({ node, onSave, onCancel, flowContext }: N
                         <SelectItem value="gpt-4-turbo">gpt-4-turbo</SelectItem>
                         <SelectItem value="qwen3:0.6b">qwen3:0.6b</SelectItem>
                         <SelectItem value="qwen-max">qwen-max</SelectItem>
+                        <SelectItem value="deepseek-v3.1:671b-cloud">deepseek-v3.1:671b-cloud</SelectItem>
                     </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground mt-1">选择用于意图识别的模型</p>

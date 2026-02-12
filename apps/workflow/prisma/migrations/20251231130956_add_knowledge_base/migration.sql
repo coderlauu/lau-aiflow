@@ -66,7 +66,7 @@ CREATE TABLE "knowledge_bases" (
     "name" TEXT NOT NULL,
     "description" TEXT,
     "icon" TEXT NOT NULL DEFAULT '📚',
-    "embeddingModel" TEXT NOT NULL DEFAULT 'mxbai-embed-large:latest',
+    "embeddingModel" TEXT NOT NULL DEFAULT 'qwen3-embedding:0.6b',
     "embeddingProvider" TEXT NOT NULL DEFAULT 'ollama',
     "dimensions" INTEGER NOT NULL DEFAULT 1024,
     "chunkSize" INTEGER NOT NULL DEFAULT 500,

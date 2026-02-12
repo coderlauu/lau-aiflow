@@ -81,6 +81,7 @@ export function LLMSettingsForm({ node, onSave, onCancel, flowContext }: NodeSet
                                 <SelectItem value="gpt-4-turbo">gpt-4-turbo</SelectItem>
                                 <SelectItem value="qwen3:0.6b">qwen3:0.6b</SelectItem>
                                 <SelectItem value="qwen-max">qwen-max</SelectItem>
+                                <SelectItem value="deepseek-v3.1:671b-cloud">deepseek-v3.1:671b-cloud</SelectItem>
                             </SelectContent>
                         </Select>
                     )}

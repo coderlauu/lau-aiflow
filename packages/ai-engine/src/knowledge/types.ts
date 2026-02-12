@@ -241,7 +241,7 @@ export const DEFAULT_CHUNKING_CONFIG: ChunkingConfig = {
 }
 
 export const DEFAULT_EMBEDDING_CONFIG: EmbeddingConfig = {
-    model: 'mxbai-embed-large:latest',
+    model: 'qwen3-embedding:0.6b',
     baseUrl: 'http://localhost:11434',
     dimensions: 1024,
 }

@@ -43,9 +43,6 @@ model App {
   isPublished Boolean     @default(false)
   isDeleted   Boolean     @default(false)
 
-  // 发布相关字段 - 指向当前激活的发布版本
-  activePublishedId  String?   // 当前激活的发布版本 ID
-
   // 关联 API Keys（一个应用可以有多个 API Key）
   apiKeys     ApiKey[]
 
@@ -59,6 +56,8 @@ model App {
   // 关联发布版本（一个应用可以有多个发布版本）
   publishedVersions  PublishedApp[]
 
+  // 发布相关字段 - 指向当前激活的发布版本
+  activePublishedId  String?   // 当前激活的发布版本 ID
   // 关联当前激活的发布版本
   activePublished    PublishedApp? @relation("ActivePublished", fields: [activePublishedId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -255,7 +254,7 @@ model KnowledgeBase {
   icon            String              @default("📚")
 
   // 嵌入配置
-  embeddingModel    String            @default("mxbai-embed-large:latest")
+  embeddingModel    String            @default("qwen3-embedding:0.6b")
   embeddingProvider String            @default("ollama")
   dimensions        Int               @default(1024)
 

@@ -35,7 +35,7 @@ export class KnowledgeExecutor extends BaseNodeExecutor<KnowledgeNodeConfig> {
     constructor(options?: { qdrantUrl?: string; embeddingModel?: string; embeddingDimensions?: number }) {
         super()
         this.qdrantUrl = options?.qdrantUrl || process.env.QDRANT_URL || 'http://localhost:6333'
-        this.embeddingModel = options?.embeddingModel || 'mxbai-embed-large:latest'
+        this.embeddingModel = options?.embeddingModel || 'qwen3-embedding:0.6b'
         this.embeddingDimensions = options?.embeddingDimensions || 1024
     }
 

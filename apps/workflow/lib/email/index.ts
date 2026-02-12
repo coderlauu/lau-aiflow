@@ -25,8 +25,8 @@ const SMTP_CONFIG = {
     port: 465,
     secure: true,
     auth: {
-        user: 'miaomaedu@163.com',
-        pass: process.env.SMTP_PASSWORD || 'ABgdjZqKfvpTTiaX',
+        user: 'coderlau2026@163.com',
+        pass: process.env.SMTP_PASSWORD || 'EARCYqXBDuhjVBAd',
     },
 } as const
 
@@ -35,7 +35,7 @@ const SMTP_CONFIG = {
  */
 const FROM_CONFIG = {
     name: '妙码 AI 工作流',
-    address: 'miaomaedu@163.com',
+    address: 'coderlau2026@163.com',
 } as const
 
 /**

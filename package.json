@@ -9,7 +9,7 @@
         "build": "turbo build",
         "dev": "turbo dev",
         "docker:start": "docker compose -f docker/docker-compose.yml -p miaoma-aiflow up -d",
-        "docker:top": "docker compose -f docker/docker-compose.yml -p miaoma-aiflow down",
+        "docker:stop": "docker compose -f docker/docker-compose.yml -p miaoma-aiflow down",
         "clean": "run-s clean:build clean:caches",
         "clean:build": "pnpm --filter @miaoma/* clean",
         "clean:caches": " rimraf .turbo/cache **/*/.turbo",
